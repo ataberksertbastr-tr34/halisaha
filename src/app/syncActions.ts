@@ -11,6 +11,7 @@ import { commit, store } from "./store";
 import { newPubId } from "../domain/pubpage";
 import { pubLink } from "../ui/views/pubpage";
 import { shareText } from "../ui/share";
+import { appUrl } from "../ui/views/reminders";
 
 const val = (id: string): string => ((document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null)?.value || "").trim();
 
@@ -64,6 +65,20 @@ registerActions({
       return;
     }
     setPassword(pw).then(() => toast(t("pwSet"), undefined, 5000), fail);
+  },
+  // Yardımcıya: uygulama adresi ve giriş e-postası (şifre mesajda yazmaz, organizatör ayrıca söyler)
+  helperInvite: () => {
+    const e = syncView().user?.email;
+    if (e) void shareText(t("helperInviteMsg", { url: appUrl(), e }));
+  },
+  // Yardımcıyı çıkar: şifre değişince Firebase diğer oturumları kapatır
+  helperRemove: () => {
+    const pw = (document.getElementById("helper-newpw") as HTMLInputElement | null)?.value || "";
+    if (pw.length < 6) {
+      toast(t("authErr_weakPassword"));
+      return;
+    }
+    setPassword(pw).then(() => toast(t("helperRemoved"), undefined, 8000), fail);
   },
   syncOut: () => {
     signOutSync().catch(fail);

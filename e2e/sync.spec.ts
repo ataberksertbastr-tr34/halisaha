@@ -492,3 +492,55 @@ test("oyuncu sayfası: organizatör açar, oyuncu bağlantıdan kadroyu ve yedek
   await org.ctx.close();
   await player.ctx.close();
 });
+
+test("yardımcı organizatör: davet adresi ve e-postayı içerir, şifreyi içermez; yardımcı aynı verileri görür; şifre değişince eski şifre geçmez", async ({ browser }) => {
+  const email = uniq();
+  const org = await device(browser, "phone");
+  await org.ctx.addInitScript(() => {
+    (window as unknown as { __shared: unknown[] }).__shared = [];
+    navigator.share = async (d?: ShareData) => {
+      (window as unknown as { __shared: unknown[] }).__shared.push(d);
+    };
+  });
+  await importBackupText(org.page, V2);
+  await emailAuth(org.page, email, "up");
+  const names = await rosterNames(org.page);
+  // Davet: uygulama adresi ve giriş e-postası; şifre mesajda yok
+  await org.page.goto("/#/settings");
+  await org.page.locator('details[data-keep="syncHelper"] summary').click();
+  await noHorizontalScroll(org.page);
+  await org.page.locator('[data-a="helperInvite"]').click();
+  const msg = await org.page.evaluate(() => {
+    const a = (window as unknown as { __shared: { text: string }[] }).__shared;
+    return a[a.length - 1]?.text || "";
+  });
+  expect(msg).toContain(email);
+  expect(msg).toContain(new URL(org.page.url()).origin);
+  expect(msg).not.toContain(PW);
+  // Yardımcı kendi telefonundan aynı e-posta ve şifreyle girer: aynı veriler
+  const helper = await device(browser, "phone");
+  await page_emailIn(helper.page, email, PW);
+  expect((await rosterNames(helper.page)).sort()).toEqual([...names].sort());
+  // Organizatör şifreyi değiştirir (onaylı düğme): yardımcı çıkarılır
+  await org.page.goto("/#/settings");
+  await org.page.locator('details[data-keep="syncHelper"] summary').click();
+  await org.page.locator("#helper-newpw").fill("yenisifre2");
+  await org.page.locator('[data-a="helperRemove"]').click();
+  await org.page.locator('[data-a="helperRemove"]').click();
+  await expect(org.page.locator("#toast")).toContainText("Şifre değişti", { timeout: 15_000 });
+  // Eski şifreyle yeni bir cihaz giremez; yenisiyle girer
+  const other = await device(browser, "pc");
+  await other.page.goto("/#/settings");
+  const sec = other.page.locator("#sync-sec");
+  await sec.locator('details[data-keep="syncEmail"] summary').click();
+  await other.page.locator("#sync-email").fill(email);
+  await other.page.locator("#sync-pw").fill(PW);
+  await sec.locator('[data-a="syncEmailIn"]').click();
+  await expect(other.page.locator("#toast")).toContainText("E-posta ya da şifre hatalı", { timeout: 15_000 });
+  await page_emailIn(other.page, email, "yenisifre2");
+  expect(org.errors).toEqual([]);
+  expect(helper.errors.filter((e) => !/401|403|token/i.test(e))).toEqual([]);
+  await org.ctx.close();
+  await helper.ctx.close();
+  await other.ctx.close();
+});

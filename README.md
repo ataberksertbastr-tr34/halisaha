@@ -115,6 +115,23 @@ repoya hiçbir zaman girmez.
 `firebaseConfig` gizli değildir (apiKey bir şifre değil, projenin herkese açık
 kimliğidir); veriyi 4. adımdaki kural korur.
 
+### Yardımcı organizatör
+
+Güvendiğin biri kendi telefonunda aynı verilerle çalışabilir (sen yokken sonucu ya da
+ödemeyi girer). Firebase'de bir şey değiştirmen gerekmez.
+
+1. Ayarlar → **Cihazlar arası eşitleme**: Google ile girdiysen önce **Şifre belirle** ile bu
+   uygulama için bir şifre belirle (Google şifren değil).
+2. **Yardımcı organizatör** → **Yardımcıya davet gönder**: mesajda uygulamanın adresi ve giriş
+   e-postan yazar; şifreyi ona ayrıca söyle (mesajda yazmaz).
+3. Yardımcı uygulamayı açar, Ayarlar → Cihazlar arası eşitleme → **E-posta ve şifreyle giriş**.
+
+- Yardımcı her şeyi görür ve değiştirebilir (telefonlar, IBAN, borçlar). Aynı anda
+  çalışsanız da değişiklikler birleşir.
+- **Yardımcıyı çıkar:** aynı yerde yeni bir şifre yazıp **Şifreyi değiştir, yardımcıyı çıkar**.
+  Firebase diğer oturumları kapatır: yardımcı en geç bir saat içinde çıkarılır; senin diğer
+  cihazların da bir kez yeniden giriş ister.
+
 ### Oyuncu sayfası
 
 Oyuncular "kadroda mıyım, yedekte kaçıncıyım" diye sormasın diye yaklaşan
