@@ -80,9 +80,28 @@ export function syncSection(): string {
         '<button type="button" class="btn" data-a="syncSetPw">' + esc(t("setPw")) + "</button></form></details>";
     }
   }
+  // Yardımcı organizatör: kendi telefonunda aynı hesaba e-posta ve bu uygulamanın şifresiyle girer
+  if (v.user && v.user.email) h += helperSection(v.user.email, v.user.hasPassword);
   // Yapıştırılmış yapılandırma: hangi projeye bağlı olunduğu görünsün.
   if (!v.builtIn) h += '<p class="small muted mt">' + esc(t("syncProject", { p: v.project })) + '</p><div class="row"><button type="button" class="btn ghost sm" data-a="syncCfgClear" data-confirm="1">' + esc(t("syncCfgClear")) + "</button></div>";
   return h + "</section>";
+}
+
+/**
+ * Yardımcı organizatör (Kural 14.1): güvendiği biri organizatörün hesabına kendi telefonundan
+ * e-posta ve bu uygulama için belirlenen şifreyle girer; aynı veriler eşitlenir, aynı anda yapılan
+ * değişiklikler birleşir. Davet mesajında şifre yazmaz. Şifre değiştirilince Firebase diğer
+ * oturumları kapatır: yardımcı çıkarılmış olur.
+ */
+function helperSection(email: string, hasPassword: boolean): string {
+  let h = '<details class="mt" data-keep="syncHelper"><summary>' + esc(t("helperTitle")) + '</summary><p class="small muted">' + esc(t("helperHint")) + "</p>";
+  if (!hasPassword) return h + '<p class="small">' + esc(t("helperNeedPw")) + "</p></details>";
+  h += '<button type="button" class="btn block" data-a="helperInvite">' + IC.share + esc(t("helperInvite")) + "</button>" +
+    '<p class="small muted mt">' + esc(t("helperRemoveHint")) + "</p>" +
+    '<form class="syncform"><input type="email" class="visually-hidden" tabindex="-1" aria-hidden="true" autocomplete="username" value="' + esc(email) + '">' +
+    '<label class="fld">' + esc(t("newPw")) + '<input type="password" id="helper-newpw" autocomplete="new-password" minlength="6"></label>' +
+    '<button type="button" class="btn" data-a="helperRemove" data-confirm="1">' + esc(t("helperRemove")) + "</button></form>";
+  return h + "</details>";
 }
 
 /** Durum değişince: bölüm yapısı değiştiyse bölümü, yoksa yalnızca durum satırını yeniler. */

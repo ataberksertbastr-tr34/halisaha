@@ -124,7 +124,8 @@ export async function resetPassword(email: string): Promise<void> {
 }
 
 /**
- * Google ile girilmiş hesaba şifre ekler (iPhone'daki uygulamada e-postayla girebilmek için).
+ * Google ile girilmiş hesaba şifre ekler (iPhone'daki uygulamada e-postayla girebilmek için) ya da
+ * şifreyi değiştirir (yardımcı organizatörü çıkarmak için: şifre değişince Firebase diğer oturumları kapatır).
  * Hesabın kendi e-postasına şifre atamak "password" girişini de ekler. Atanmadıysa e-posta
  * kimliği hesaba bağlanır. (Doğrudan bağlamak, e-posta Google hesabında kayıtlı olduğundan
  * bazı ortamlarda "kullanımda" hatası verip konsola hata düşürüyor.)
@@ -144,6 +145,8 @@ export async function setPassword(password: string): Promise<SyncUser | null> {
     await attempt();
   } catch (e) {
     if ((e as { code?: string }).code !== "auth/requires-recent-login") throw e;
+    // Yalnızca e-posta/şifreli hesapta Google penceresi işe yaramaz: yeniden giriş istenir
+    if (!u.providerData.some((p) => p.providerId === "google.com")) throw e;
     await reauthenticateWithPopup(u, new GoogleAuthProvider());
     await attempt();
   }
@@ -186,6 +189,8 @@ export function errorKey(e: unknown): string {
     case "auth/invalid-email":
     case "auth/missing-email":
       return "badEmail";
+    case "auth/requires-recent-login":
+      return "recentLogin";
     case "auth/weak-password":
     case "auth/missing-password":
       return "weakPassword";
