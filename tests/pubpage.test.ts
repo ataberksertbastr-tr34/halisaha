@@ -40,7 +40,7 @@ describe("yayınlanan veri", () => {
     expect(p.events).toHaveLength(1);
     const e = p.events[0];
     expect(e).toMatchObject({ icon: "⚽", title: "Halı saha maçı", date: "2026-10-15", time: "21:00", venue: "Deneme Halı Saha", map: "https://maps.app.goo.gl/deneme", cap: 6, lockRule: "1.4", maybe: 1 });
-    expect(e.playing).toEqual([{ n: "Ali Deneme" }, { n: "Berk Deneme" }, { n: "Cem Deneme" }, { n: "Deniz Deneme" }, { n: "Ege Deneme" }, { n: "Misafir Mert", g: 1 }]);
+    expect(e.playing).toEqual([{ n: "Ali Deneme", f: 1 }, { n: "Berk Deneme" }, { n: "Cem Deneme" }, { n: "Deniz Deneme" }, { n: "Ege Deneme" }, { n: "Misafir Mert", g: 1 }]);
     expect(e.wait).toEqual([{ n: "Fatih Deneme" }]);
     expect(e.lockAt).toBe(new Date(2026, 9, 14, 21, 0).getTime());
     expect(e.teams).toBeUndefined();
@@ -124,6 +124,56 @@ describe("sayfa kimliği ve ayarı", () => {
     r.players[0].rating = 4;
     const out = merge3(b, l, r);
     expect([out.settings.pubId, out.players[0].rating]).toEqual([id, 4]);
+  });
+});
+
+describe("kişi başı ücret (Kural 2.1–2.3, 15.4)", () => {
+  it("tahmin ve kesinleşince ödenecek pay; kaleci ücretsiz işaretli (Kural 2.1)", () => {
+    // 3000 ₺, ödeyen beş kişi (kaleci Ali ücretsiz): 600 ₺
+    const e = pubSnapshot(setup(), NOW, TODAY).events[0];
+    expect(e).toMatchObject({ fee: 600, feeLocked: 600, feeRule: "2.3" });
+    expect(e.feeFixed).toBeUndefined();
+    expect(e.playing.filter((x) => x.f).map((x) => x.n)).toEqual(["Ali Deneme"]);
+  });
+
+  it("az kişi yazılıyken tahmin kontenjana bölünür, kesinleşme anından sonraki pay yazılanlara", () => {
+    const s = setup();
+    const m = s.matches[0];
+    m.att = { a: "in", b: "in" };
+    m.order = ["a", "b"];
+    // 2+1 kontenjanında ödeyecek dört kişi (iki kaleci hariç) → ~750; kesinleşirse tek ödeyen Berk → 3000
+    expect(pubSnapshot(s, NOW, TODAY).events[0]).toMatchObject({ fee: 750, feeLocked: 3000 });
+  });
+
+  it("sabit kişi başı ücret tahmin değildir", () => {
+    const s = setup();
+    s.settings.fixedShare = 250;
+    expect(pubSnapshot(s, NOW, TODAY).events[0]).toMatchObject({ fee: 250, feeLocked: 250, feeFixed: 1, feeRule: "2.3" });
+  });
+
+  it("ücretsiz etkinlikte ücret ve ücretsiz işareti yok; kaleciler ödüyorsa işaret yok", () => {
+    const s = setup();
+    s.matches[0].price = 0;
+    const e = pubSnapshot(s, NOW, TODAY).events[0];
+    expect(e.fee).toBeUndefined();
+    expect(e.feeLocked).toBeUndefined();
+    expect(e.playing.some((x) => x.f)).toBe(false);
+    const t = setup();
+    t.settings.gkFree = false;
+    const p = pubSnapshot(t, NOW, TODAY).events[0];
+    expect(p.playing.some((x) => x.f)).toBe(false);
+    expect(p.fee).toBe(500);
+  });
+
+  it("etkinlik: kontenjana bölünen tahmin, kesinleşince katılanlara; ödeme kuralı 15.4", () => {
+    const s = setup();
+    const ev = match("p1", { kind: "paintball", title: "Paintball", date: "2026-10-18", time: "10:00", cap: 10, price: 1000 });
+    allIn(ev, ["a", "b", "c", "d"]);
+    s.matches.push(ev);
+    const e = pubSnapshot(s, NOW, TODAY).events.find((x) => x.date === "2026-10-18")!;
+    expect(e).toMatchObject({ fee: 100, feeLocked: 250, feeRule: "15.4" });
+    // Kaleci işareti yalnızca halı sahada
+    expect(e.playing.some((x) => x.f)).toBe(false);
   });
 });
 

@@ -6,6 +6,8 @@
  *
  * "Ben kimim?": oyuncu sayfadaki adlardan kendini seçer; seçim yalnızca kendi tarayıcısında saklanır.
  * Her kartın başında kadroda mı, yedekte kaçıncı mı olduğu yazar ve kendi adı vurgulanır.
+ *
+ * Kişi başı ücret: kesinleşmeden "~" ile tahmin, kesinleşme anından sonra ödenecek pay (Kural 2.1–2.3, 15.4).
  */
 import "./pub.css";
 import { activeConfig, EMULATOR, EMULATOR_HOST } from "../sync/config";
@@ -23,6 +25,8 @@ const TXT = {
     me: "Ben kimim?", mePick: "Adını seç", meHint: "Adını seçersen her etkinlikte kadroda mı, yedekte kaçıncı mı olduğun kartın başında yazar.",
     meSaved: "Seçimin yalnızca bu telefonda saklanır.", meIn: "Kadrodasın ({n}.)", meTeam: "Kadrodasın ({n}.) · {t}",
     meWait: "Yedekte {n}. sıradasın", meOut: "Kadroda da yedekte de adın yok", you: "sen",
+    fee: "Kişi başı {p}", feeEst: "Kişi başı ~{p}", feeEstLock: "Tahmini; kadro kesinleşince netleşir.", feeEstOpen: "Tahmini; katılan sayısına göre değişir.",
+    feePay: "Ücret başlamadan önce organizatörün IBAN'ına gönderilir (Kural {r}).", free: "ücretsiz",
     days: ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"],
   },
   en: {
@@ -34,6 +38,8 @@ const TXT = {
     me: "Who am I?", mePick: "Pick your name", meHint: "Pick your name to see at the top of each event whether you are in the squad or where you are on the waitlist.",
     meSaved: "Your choice is saved on this phone only.", meIn: "You're in the squad (#{n})", meTeam: "You're in the squad (#{n}) · {t}",
     meWait: "You're #{n} on the waitlist", meOut: "You're not in the squad or on the waitlist", you: "you",
+    fee: "{p} per person", feeEst: "~{p} per person", feeEstLock: "Estimate; final once the squad locks.", feeEstOpen: "Estimate; depends on how many join.",
+    feePay: "Send it to the organiser's IBAN before the start (Rule {r}).", free: "free",
     days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
   },
 };
@@ -59,15 +65,30 @@ function when(ms: number): string {
   return TXT[lang].days[d.getDay()].slice(0, 3) + " " + p2(d.getDate()) + "." + p2(d.getMonth() + 1) + " " + p2(d.getHours()) + ":" + p2(d.getMinutes());
 }
 const safeUrl = (u: string) => (/^https:\/\//i.test(u) ? u : "");
+/** Uygulamadaki gibi: 1.250 ₺, 187,5 ₺ */
+const nf = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 });
+const tl = (n: number) => nf.format(Math.round(n * 100) / 100) + " ₺";
 
 /** Kendini seçen oyuncunun adı mı (misafir kaydı sayılmaz). */
 const isMe = (x: PubName, me: string) => !!me && !x.g && x.n === me;
 
 function li(x: PubName, me: string): string {
-  const tag = x.g ? tx("guest") : isMe(x, me) ? tx("you") : "";
-  return (isMe(x, me) ? '<li class="me">' : "<li>") + esc(x.n) + (tag ? '<span class="pb-g">(' + esc(tag) + ")</span>" : "") + "</li>";
+  const tags = [x.g ? tx("guest") : "", x.f ? tx("free") : "", isMe(x, me) ? tx("you") : ""].filter(Boolean).join(", ");
+  return (isMe(x, me) ? '<li class="me">' : "<li>") + esc(x.n) + (tags ? '<span class="pb-g">(' + esc(tags) + ")</span>" : "") + "</li>";
 }
 const names = (list: PubName[], me: string) => list.map((x) => li(x, me)).join("");
+
+/**
+ * Kişi başı ücret (Kural 2.1–2.3, 15.4). Kesinleşmeden önce "~" ile tahmin; kesinleşme anından sonra
+ * yayındaki ödeyenlere göre pay. Sabit ücret hep kesindir. Ücret yoksa (0) satır çıkmaz.
+ */
+function feeLine(e: PubEvent, locked: boolean): string {
+  const v = (locked ? e.feeLocked : e.fee) || 0;
+  if (v <= 0) return "";
+  const est = !e.feeFixed && !locked;
+  return '<p class="pb-fee"><b>' + esc(tx(est ? "feeEst" : "fee", { p: tl(v) })) + '</b></p><p class="pb-sub pb-fee-how">' +
+    esc((est ? tx(e.lockAt ? "feeEstLock" : "feeEstOpen") + " " : "") + tx("feePay", { r: e.feeRule || "2.3" })) + "</p>";
+}
 
 /** Kartın başındaki "Kadrodasın (7.)" / "Yedekte 2. sıradasın" satırı. */
 function meLine(e: PubEvent, me: string): string {
@@ -88,6 +109,7 @@ function card(e: PubEvent, now: number, me: string): string {
   h += meLine(e, me);
   h += '<div class="pb-status"><span class="pb-count">' + esc(count) + '</span><span class="pb-sub">' + esc(sub) + "</span>" +
     (e.lockAt ? '<span class="pb-chip ' + (locked ? "lock" : "open") + '">' + esc(locked ? tx("locked") : tx("lockAt", { d: when(e.lockAt) })) + "</span>" : "") + "</div>";
+  h += feeLine(e, locked);
   if (e.teams) {
     const team = (t: NonNullable<PubEvent["teams"]>["a"]) => '<div class="pb-team"><b><span class="pb-dot" style="background:' + esc(/^#[0-9a-f]{6}$/i.test(t.color) ? t.color : "#999") + '"></span>' + esc(t.name) + "</b><ul>" +
       t.ids.map((x) => (isMe(x, me) ? '<li class="me">' : "<li>") + esc(x.n) + "</li>").join("") + "</ul></div>";

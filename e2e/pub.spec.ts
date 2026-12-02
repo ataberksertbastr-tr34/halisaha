@@ -123,3 +123,44 @@ test("oyuncu sayfası: tarayıcı saklamaya izin vermese de seçim yenilemede si
   await expect(page.locator(".pb-card").nth(0).locator(".pb-me-st")).toHaveText("Kadrodasın (2.) · Turuncular");
   expect(errors).toEqual([]);
 });
+
+test("oyuncu sayfası: kişi başı ücret kesinleşmeden ~tahmin, kesinleşince kesin pay; sabit ücret; kaleci ücretsiz", async ({ page }) => {
+  const errors = watchErrors(page);
+  const [fb, ev] = PAGE.events;
+  const data: PubPage = {
+    ...PAGE,
+    events: [
+      { ...fb, playing: [{ n: "Ali Test", f: 1 }, ...fb.playing.slice(1)], fee: 375, feeLocked: 500, feeRule: "2.3" },
+      { ...ev, fee: 1250, feeLocked: 1250, feeRule: "15.4" },
+      { ...ev, date: "2026-10-18", title: "Ayak tenisi", icon: "🦶", lockAt: new Date("2026-10-17T11:00:00+03:00").getTime(), fee: 250, feeLocked: 250, feeFixed: 1, feeRule: "2.3" },
+      { ...ev, date: "2026-10-19", title: "Kıraathane", icon: "🎲" },
+    ],
+  };
+  await serve(page, data);
+  await page.goto("/durum.html#" + ID);
+  const cards = page.locator(".pb-card");
+  await expect(cards).toHaveCount(4);
+  // Kesinleşmeden: tahmin, ödeme kuralı; IBAN numarası yok
+  await expect(cards.nth(0).locator(".pb-fee")).toHaveText("Kişi başı ~375 ₺");
+  await expect(cards.nth(0).locator(".pb-fee-how")).toHaveText("Tahmini; kadro kesinleşince netleşir. Ücret başlamadan önce organizatörün IBAN'ına gönderilir (Kural 2.3).");
+  await expect(cards.nth(0).locator(".pb-list li").first()).toHaveText("Ali Test(ücretsiz)");
+  // Kesinleşme zamanı olmayan etkinlik: binlik ayraç, kuralı 15.4
+  await expect(cards.nth(1).locator(".pb-fee")).toHaveText("Kişi başı ~1.250 ₺");
+  await expect(cards.nth(1).locator(".pb-fee-how")).toHaveText("Tahmini; katılan sayısına göre değişir. Ücret başlamadan önce organizatörün IBAN'ına gönderilir (Kural 15.4).");
+  // Sabit ücret tahmin değildir; ücretsiz etkinlikte satır yok
+  await expect(cards.nth(2).locator(".pb-fee")).toHaveText("Kişi başı 250 ₺");
+  await expect(cards.nth(2).locator(".pb-fee-how")).toHaveText("Ücret başlamadan önce organizatörün IBAN'ına gönderilir (Kural 2.3).");
+  await expect(cards.nth(3).locator(".pb-fee")).toHaveCount(0);
+  await noHorizontalScroll(page);
+
+  // Kesinleşme anı geçince sayfa yeniden yayınlanmasa da kesin pay yazar
+  await page.clock.setSystemTime(new Date("2026-10-12T22:00:00+03:00"));
+  await page.locator("#pb-refresh").click();
+  await expect(cards.nth(0).locator(".pb-chip")).toHaveText("Kadro kesinleşti");
+  await expect(cards.nth(0).locator(".pb-fee")).toHaveText("Kişi başı 500 ₺");
+  await expect(cards.nth(0).locator(".pb-fee-how")).not.toContainText("Tahmini");
+  // Kendini seçen ücretsiz kaleci: iki etiket birlikte
+  await page.locator("#pb-me-sel").selectOption("Ali Test");
+  await expect(cards.nth(0).locator(".pb-list li.me")).toHaveText("Ali Test(ücretsiz, sen)");
+  expect(errors).toEqual([]);
+});

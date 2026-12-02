@@ -148,8 +148,13 @@ Eşitlemeye giriş yapmış olmak gerekir; sayfa senin Firebase projende durur.
 
 - Sayfada yalnızca yaklaşan (14 gün içindeki) ilk üç etkinliğin tarihi, saati,
   mekânı, kadrosu (misafirler etiketli), yedek sırası, Belki sayısı, kadronun
-  kesinleşme anı ve **paylaştığın** takımlar görünür. Telefon, IBAN, seviye,
+  kesinleşme anı, kişi başı ücret ve **paylaştığın** takımlar görünür. Telefon, IBAN, seviye,
   borç ve disiplin kaydı görünmez.
+- **Kişi başı ücret** (Kural 2.1–2.3, 15.4): kadro kesinleşene kadar davet
+  mesajındaki gibi "~" ile tahmin (örneğin "Kişi başı ~260 ₺"), kesinleşme anından
+  sonra ödenecek pay yazar. Sabit kişi başı ücret açıksa hep o tutar yazar.
+  Kaleciler ücretsizse kalecilerin yanında "ücretsiz" yazar. IBAN numarası yazmaz;
+  yalnızca "başlamadan önce organizatörün IBAN'ına gönderilir" hatırlatması çıkar.
 - **Ben kimim?** Oyuncu sayfanın üstünden kendi adını seçer. Her etkinliğin
   kartında "Kadrodasın (7.)", "Yedekte 2. sıradasın" ya da "Kadroda da yedekte de
   adın yok" yazar, kendi adı vurgulanır. Seçim yalnızca oyuncunun kendi

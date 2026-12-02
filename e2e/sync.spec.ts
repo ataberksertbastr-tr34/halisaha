@@ -459,7 +459,9 @@ test("oyuncu sayfası: organizatör açar, oyuncu bağlantıdan kadroyu ve yedek
   await expect(card.locator(".pb-when")).toContainText(day.split(" ")[0]);
   await expect(card.locator(".pb-count")).toHaveText("2/16");
   await expect(card).toContainText("14 kişi eksik");
-  await expect(card.locator(".pb-list li")).toHaveText(["Kaleci Kemal", "Eldiven Ercan"]);
+  // Kaleciler ücretsiz (Kural 2.1). Ücret satırı gerçek saate bağlı (kesinleşmiş maçta yalnız kaleciler
+  // yazılıysa pay 0, satır çıkmaz): uydurma yanıtla e2e/pub.spec.ts'te sınanır.
+  await expect(card.locator(".pb-list li")).toHaveText(["Kaleci Kemal(ücretsiz)", "Eldiven Ercan(ücretsiz)"]);
   await expect(player.page.locator("body")).not.toContainText("TR00");
   await expect(player.page.locator(".pb-foot")).toContainText("Güncellendi:");
   await noHorizontalScroll(player.page);
