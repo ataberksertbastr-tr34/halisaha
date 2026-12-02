@@ -11,7 +11,7 @@ import { ddmm } from "../../domain/dates";
 import { getMatch, getP, openMatches } from "../../domain/lineup";
 import { L } from "../../domain/kinds";
 import { payHistory } from "../../domain/ledger";
-import { SANCTION_TXT, VIOLATIONS, benchMatch, benchTarget, sanctionText, statusMap, suggest, violation } from "../../domain/discipline";
+import { NOSHOW_LAST, SANCTION_TXT, VIOLATIONS, benchMatch, benchTarget, sanctionText, statusMap, suggest, violation } from "../../domain/discipline";
 import { eventOption, ruleChip, subHeader } from "../components";
 import { showModal, updateModal } from "../modal";
 import { sheetHead } from "../sheets";
@@ -110,6 +110,14 @@ export function payLine(pid: string, cls: string): string {
   return '<p class="' + cls + '">' + esc(t("payLateLine", { l: late, n: rec.length }) + (unpaid ? " · " + t("payUnpaidN", { n: unpaid }) : "")) + " " + ruleChip("2.4") + "</p>";
 }
 
+/** Kural 1.6: grubun oynanmış son 5 etkinliğinden kaçında habersiz gelmedi. */
+export function noShowLine(pid: string, cls: string): string {
+  const recent = store.s.matches.filter((m) => m.status === "played" && m.date <= today()).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)).slice(0, NOSHOW_LAST);
+  if (!recent.length) return "";
+  const n = recent.filter((m) => m.noshow[pid]).length;
+  return '<p class="' + cls + '">' + esc(t("pendNoShow", { n, k: recent.length })) + " " + ruleChip("1.6") + "</p>";
+}
+
 export function discDraft(): Draft {
   return draft;
 }
@@ -138,6 +146,8 @@ function body(): string {
   if (v.event && !m) h += '<p class="small warnline">' + esc(t("discNeedsEvent")) + "</p>";
   // Kural 2.4 "ödemeyi sürekli geciktiren": karar için son 3 ayın ödeme düzeni
   if (draft.type === "chronic" && draft.pid) h += payLine(draft.pid, "small muted m0");
+  // Kural 1.6: habersiz gelmemenin tekrarı kademeye girer (9.3); karar için son etkinlikler
+  if (draft.type === "noshow" && draft.pid) h += noShowLine(draft.pid, "small muted m0");
   if (sug) {
     h += '<div class="dsug"><span class="small muted">' + esc(t("discSuggested")) + " " + ruleChip(sug.rule) + "</span><strong>" + esc(sanctionText({ sanction: sug.sanction, kind: v.kind }) + (sug.step && sug.sanction !== "warn" && sug.sanction !== "bench" && sug.sanction !== "ban" ? " + " + L(SANCTION_TXT[sug.step === 1 ? "warn" : sug.step === 2 ? "bench" : "ban"]) : "")) + "</strong>" +
       (sug.step ? '<span class="small muted">' + esc(t("discStep", { n: sug.step })) + "</span>" : "") + "</div>";
@@ -158,8 +168,9 @@ function body(): string {
   return h;
 }
 
-export function openDiscDialog(pid = "", mid = ""): void {
-  draft = { pid, type: draft.type || "swear", mid, sanction: "", target: "", amount: "", note: "", host: true };
+/** Kayıt penceresi; karar bekleyenlerden açılınca ihlal ve gerekçe (not) dolu gelir. */
+export function openDiscDialog(pid = "", mid = "", type = "", note = ""): void {
+  draft = { pid, type: type || draft.type || "swear", mid, sanction: "", target: "", amount: "", note, host: true };
   showModal(body(), "sheet-title", "disc");
 }
 

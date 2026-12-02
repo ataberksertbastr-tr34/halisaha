@@ -51,7 +51,12 @@ export function viewSettings(): string {
   const tgl = (k: "gkFree" | "round" | "autoSchedule", label: string) => '<button type="button" class="toggle' + (s[k] ? " on" : "") + '" data-a="tglSet" data-k="' + k + '" aria-pressed="' + s[k] + '">' + esc(label) + "</button>";
   const tgr = (k: "debtBlock" | "noShowPenalty", label: string) => '<button type="button" class="toggle' + (s[k] ? " on" : "") + '" data-a="tglSet" data-k="' + k + '" aria-pressed="' + s[k] + '">' + esc(label) + "</button>";
   h += '<div class="toggles mt">' + tgl("autoSchedule", t("autoSchedule")) + tgl("gkFree", t("gkFree")) + tgl("round", t("round")) + tgr("noShowPenalty", t("noShowPenalty")) + tgr("debtBlock", t("debtBlock")) + "</div>";
-  h += '<label class="fld mt">' + esc(t("reserveDays")) + '<select data-f="reserveDays">' + [0, 1, 2, 3, 4, 5, 7].map((n) => '<option value="' + n + '"' + (s.reserveDays === n ? " selected" : "") + ">" + esc(n ? t("reserveDaysN", { n }) : t("reserveOff")) + "</option>").join("") + "</select></label></section>";
+  h += '<label class="fld mt">' + esc(t("reserveDays")) + '<select data-f="reserveDays">' + [0, 1, 2, 3, 4, 5, 7].map((n) => '<option value="' + n + '"' + (s.reserveDays === n ? " selected" : "") + ">" + esc(n ? t("reserveDaysN", { n }) : t("reserveOff")) + "</option>").join("") + "</select></label>";
+  // Karar bekleyenler (Kural 1.6, 2.4, 9.3): yönetmelikte sayı yok, eşiği organizatör belirler
+  const lim = (k: "lateLimit" | "noShowLimit", opts: number[], label: "lateLimitN" | "noShowLimitN") =>
+    '<label class="fld">' + esc(t(k)) + '<select data-f="s.' + k + '">' + opts.map((n) => '<option value="' + n + '"' + (s[k] === n ? " selected" : "") + ">" + esc(n ? t(label, { n }) : t("limitOff")) + "</option>").join("") + "</select></label>";
+  h += '<div class="grid2 stack mt">' + lim("lateLimit", [0, 2, 3, 4, 5, 6], "lateLimitN") + lim("noShowLimit", [0, 2, 3, 4], "noShowLimitN") + "</div>" +
+    '<p class="small muted tight mt-s">' + esc(t("limitHint")) + "</p></section>";
   h += remindersSection();
   h += pubSection();
   const tg = (k: "avoidRepeat" | "perf", label: string) => '<button type="button" class="toggle' + (s[k] ? " on" : "") + '" data-a="tglSet" data-k="' + k + '" aria-pressed="' + s[k] + '">' + esc(label) + "</button>";

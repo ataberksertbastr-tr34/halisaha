@@ -487,24 +487,42 @@ export interface PayRecord {
 
 const dayDiff = (a: string, b: string) => Math.round((Date.parse(a + "T12:00:00Z") - Date.parse(b + "T12:00:00Z")) / 86400000);
 
+/** Birçok kişinin ödeme düzeni birden hesaplanırken maç payları ve ödemeler bir kez hazırlanır. */
+export interface PayPre {
+  bills: Map<string, { payers: string[]; share: number }>;
+  pays: Map<string, Payment[]>;
+}
+
+export function payPre(s: State): PayPre {
+  const pays = new Map<string, Payment[]>();
+  for (const p of s.payments) {
+    const a = pays.get(p.pid);
+    if (a) a.push(p);
+    else pays.set(p.pid, [p]);
+  }
+  return { bills: new Map(s.matches.map((m) => [m.id, billOf(s, m)])), pays };
+}
+
 /**
  * Kural 2.4 "Ödemeyi sürekli geciktiren oyuncu organizasyona davet edilmez": kişinin son
  * "days" gündeki oynanmış maç paylarının ne zaman tamamen ödendiği. Ödemeler tarih sırasıyla
  * hesap defterindeki gibi dağıtılır (maça yazılan önce o maça, kalanı en eski borca). Kayıt
  * günüyle ödeme günü arasındaki farkı (ödemeyi ertesi gün işaretleme) "grace" gün karşılar.
  */
-export function payHistory(s: State, pid: string, today: string, days = 90, grace = 2): PayRecord[] {
+export function payHistory(s: State, pid: string, today: string, days = 90, grace = 2, pre?: PayPre): PayRecord[] {
   type Due = { mid: string; date: string; left: number; paidAt: string | null; played: boolean };
   // Hesap defterindeki gibi tüm paylar (henüz oynanmamış maçınki de): maça yazılan ödeme o maça sayılır
   const dues: Due[] = [];
   for (const m of s.matches) {
-    const { payers, share } = billOf(s, m);
+    const { payers, share } = pre?.bills.get(m.id) || billOf(s, m);
     if (share > 0 && payers.includes(pid)) dues.push({ mid: m.id, date: m.date, left: share, paidAt: null, played: m.status === "played" });
   }
   dues.sort((a, b) => a.date.localeCompare(b.date) || a.mid.localeCompare(b.mid));
   const extra = new Map(s.charges.filter((c) => c.pid === pid).map((c) => [c.id, c.amount]));
-  const pays = s.payments.filter((p) => p.pid === pid).slice().sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
+  const pays = (pre ? pre.pays.get(pid) || [] : s.payments.filter((p) => p.pid === pid)).slice().sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
   let pool = 0;
+  /** İlk kapanmamış borç: borçlar yalnızca azalır, bu yüzden geri gitmez */
+  let lo = 0;
   const pay = (d: Due, amt: number, at: string): number => {
     const take = Math.min(d.left, amt);
     d.left = r2(d.left - take);
@@ -524,9 +542,12 @@ export function payHistory(s: State, pid: string, today: string, days = 90, grac
       if (d) amt = pay(d, amt, p.at);
     }
     pool = r2(pool + amt);
-    // Havuz: önce o güne kadar oynanmış en eski borçlar, sonra sonrakiler (avans)
-    for (const d of [...dues.filter((x) => x.date <= p.at), ...dues.filter((x) => x.date > p.at)]) {
-      if (pool <= EPS) break;
+    if (pool <= EPS) continue;
+    // Havuz: önce o güne kadar oynanmış en eski borçlar, sonra sonrakiler (avans). Borçlar tarih
+    // sırasında olduğundan bu, en eski kapanmamış borçtan başlayıp sırayla gitmek demektir.
+    while (lo < dues.length && dues[lo].left <= EPS) lo++;
+    for (let i = lo; i < dues.length && pool > EPS; i++) {
+      const d = dues[i];
       if (d.left > EPS) pool = pay(d, pool, p.at < d.date ? d.date : p.at);
     }
   }

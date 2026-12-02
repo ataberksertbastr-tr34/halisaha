@@ -1240,7 +1240,7 @@ export function onField(el: HTMLInputElement | HTMLSelectElement): void {
     // Hatırlatma saati boş bırakılamaz
     if (k === "remindAt" && !v) return render();
     const before = matchDefaults(S);
-    st[k] = k === "price" ? Number(v) || 0 : k === "fixedShare" ? Math.max(0, Number(v) || 0) : k === "format" || k === "inviteDays" ? Number(v) : v;
+    st[k] = k === "price" ? Number(v) || 0 : k === "fixedShare" ? Math.max(0, Number(v) || 0) : k === "format" || k === "inviteDays" || k === "lateLimit" || k === "noShowLimit" ? Number(v) : v;
     // Format, ücret ya da varsayılan saha: henüz kesinleşmemiş maçlar da yeni ayarı alır
     const n = k === "format" || k === "price" || k === "defaultFieldId" ? applyDefaults(S, before, new Date()) : 0;
     commit();

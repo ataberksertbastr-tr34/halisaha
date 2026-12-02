@@ -1019,3 +1019,94 @@ test("maç işi şeritleri (saha rezervasyonu, sonuç) yalnızca Etkinlik'te; Ku
   await expect(banner).toContainText("Saha rezerve edilmedi");
   expect(errors).toEqual([]);
 });
+
+/**
+ * Karar bekleyenler için uydurma veri: dört oynanmış maç (kişi başı 300 ₺). Geç Gökhan üç maçın
+ * payını beş gün sonra ödedi (Kural 2.4); Kayıp Kaan son iki maça habersiz gelmedi (Kural 1.6).
+ */
+function repeatBackup(): string {
+  const ids = ["p1", "p2", "p3"];
+  const played = (id: string, date: string, noshow: Record<string, boolean> = {}) => ({
+    id, kind: "football", date, time: "21:00", price: 900, format: 7, status: "played", att: { p1: "in", p2: "in", p3: "in" }, order: ids,
+    guests: [], teams: { a: [], b: [] }, score: { a: 3, b: 2 }, noshow, bill: { payers: ids, share: 300 },
+  });
+  const matches = [played("w1", "2026-09-15"), played("w2", "2026-09-22"), played("w3", "2026-09-29", { p2: true }), played("w4", "2026-10-06", { p2: true })];
+  const pay = (pid: string, mid: string, at: string) => ({ id: pid + mid, pid, amount: 300, at, mid });
+  const payments = [
+    pay("p1", "w1", "2026-09-20"), pay("p1", "w2", "2026-09-27"), pay("p1", "w3", "2026-10-04"), pay("p1", "w4", "2026-10-06"),
+    ...matches.flatMap((m) => ["p2", "p3"].map((p) => pay(p, m.id, m.date))),
+  ];
+  return JSON.stringify({
+    v: 9, settings: { price: 900, slots: [{ d: 2, t: "21:00" }, { d: 4, t: "21:00" }] },
+    players: [
+      { id: "p1", name: "Geç Gökhan", rating: 3, pos: "", phone: "", active: true },
+      { id: "p2", name: "Kayıp Kaan", rating: 3, pos: "", phone: "", active: true },
+      { id: "p3", name: "Düzgün Deniz", rating: 3, pos: "", phone: "", active: true },
+    ],
+    matches, payments,
+  });
+}
+
+test("karar bekleyenler: tekrarlanan geç ödeme ve habersiz gelmeme önerilir; kayıt dolu açılır, Geç bir ay gizler (Kural 1.6, 2.4, 9.3)", async ({ page }) => {
+  const errors = watchErrors(page);
+  await importBackupText(page, repeatBackup());
+  await page.locator('#tabs [data-v="match"]').click();
+  const rows = page.locator(".todobox .pend-row");
+  await expect(page.locator(".todobox .pend-head")).toHaveText("Karar bekleyenler");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0).locator(".plink")).toHaveText("Geç Gökhan");
+  await expect(rows.nth(0).locator(".pend-why")).toHaveText("Son 3 ayda 3 maçın payını geç ödedi 2.4");
+  await expect(rows.nth(1).locator(".plink")).toHaveText("Kayıp Kaan");
+  await expect(rows.nth(1).locator(".pend-why")).toHaveText("Son 5 maçta 2 kez habersiz gelmedi 1.6 9.3");
+  await noHorizontalScroll(page);
+  expect(await deadZones(page, "karar bekleyenler")).toEqual([]);
+
+  // Kaydı aç: kişi, ihlal ve gerekçe dolu; yaptırımı pencere önerir (2.4: davet edilmez), organizatör uyarı seçer
+  await rows.nth(0).locator('[data-a="pendOpen"]').click();
+  await expect(page.locator('select[data-f="disc.pid"]')).toHaveValue("p1");
+  await expect(page.locator('select[data-f="disc.type"]')).toHaveValue("chronic");
+  await expect(page.locator("#disc-note")).toHaveValue("Son 3 ayda 3 maçın payını geç ödedi");
+  await expect(page.locator("#modal .dsug")).toContainText("Organizasyona davet edilmez");
+  await expect(page.locator("#modal")).toContainText("Son 3 ayda geç ödenen maç: 3/4");
+  await page.locator('select[data-f="disc.sanction"]').selectOption("warn");
+  await page.locator('[data-a="discSave"]').click();
+  await expect(page.locator("#modal")).toBeHidden();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first().locator(".plink")).toHaveText("Kayıp Kaan");
+
+  // Habersiz gelmeme: son maç seçili, kademe 9.3'ten (ilk kayıt uyarı)
+  await rows.first().locator('[data-a="pendOpen"]').click();
+  await expect(page.locator('select[data-f="disc.type"]')).toHaveValue("noshow");
+  await expect(page.locator('select[data-f="disc.mid"]')).toHaveValue("w4");
+  await expect(page.locator("#modal .dsug")).toContainText("Uyarı");
+  await expect(page.locator("#modal .dsug")).toContainText("1. kademe");
+  await page.locator('#modal [data-a="closeModal"]').click();
+
+  // Geç: bir ay görünmez; Geri al ile döner
+  await rows.first().locator('[data-a="pendSkip"]').click();
+  await expect(page.locator("#toast")).toContainText("Bir ay gösterilmeyecek.");
+  await expect(rows).toHaveCount(0);
+  await expect(page.locator(".todobox .pend-head")).toHaveCount(0);
+  await page.locator("#toast [data-toast-act]", { hasText: "Geri al" }).click();
+  await expect(rows).toHaveCount(1);
+  await rows.first().locator('[data-a="pendSkip"]').click();
+  await expect(rows).toHaveCount(0);
+  // Bir ay sonra yeniden çıkar
+  await page.clock.setSystemTime(new Date("2026-11-10T12:00:00+03:00"));
+  await page.reload();
+  await expect(page.locator(".todobox .pend-row .plink")).toHaveText(["Kayıp Kaan"]);
+
+  // Ayarlar: eşikler değiştirilir; kapatılınca öneri kalkar
+  await page.goto("/#/settings");
+  await expect(page.locator('select[data-f="s.lateLimit"]')).toHaveValue("3");
+  const ns = page.locator('select[data-f="s.noShowLimit"]');
+  await expect(ns).toHaveValue("2");
+  await expect(ns.locator("option")).toHaveText(["Kapalı", "Son 5 maçta 2 kez", "Son 5 maçta 3 kez", "Son 5 maçta 4 kez"]);
+  await noHorizontalScroll(page);
+  await ns.selectOption("0");
+  await expect(page.locator("#toast")).toContainText("Kaydedildi");
+  await page.goto("/#/match");
+  await expect(page.locator(".todobox")).toBeVisible();
+  await expect(page.locator(".todobox .pend-row")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
