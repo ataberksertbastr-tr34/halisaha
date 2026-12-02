@@ -254,7 +254,9 @@ function cashView(): string {
     '<dl class="kv">' +
     kv(t("mPlayed"), String(sum.played) + (sum.cancelled ? " (+" + sum.cancelled + " " + t("mCancelled").toLocaleLowerCase(S.settings.lang) + ")" : "")) +
     kv(t("mField"), money(sum.fieldCost)) + kv(t("mBilled"), money(sum.billed)) + (sum.extras ? kv(t("mExtras"), money(sum.extras)) : "") + kv(t("mCollected"), money(sum.collected)) + kv(t("mExpenses"), money(sum.expenses)) +
-    kv(t("mCash"), money(sum.cash), sum.cash < 0 ? "neg" : "pos") + "</dl></section>";
+    kv(t("mCash"), money(sum.cash), sum.cash < 0 ? "neg" : "pos") + "</dl>" +
+    '<button type="button" class="btn primary block mt-s" data-a="cashShare" data-v="' + esc(mk) + '">' + IC.share + esc(t("cashShare")) + "</button>" +
+    '<p class="small muted mt-s m0">' + esc(t("cashShareHint")) + "</p></section>";
   h += '<section class="section" aria-labelledby="h-exp"><h2 id="h-exp">' + esc(t("expenses")) + "</h2>" +
     '<div class="grid2"><label class="fld">' + esc(t("amount")) + '<input type="number" id="ex-amount" inputmode="decimal" min="0" step="any"></label>' +
     '<label class="fld">' + esc(t("category")) + '<select id="ex-cat">' + EXP_CATS.map(([k, l]) => '<option value="' + k + '">' + esc(t(l)) + "</option>").join("") + "</select></label>" +

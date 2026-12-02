@@ -4,16 +4,16 @@
  * Hepsi düzenlenebilir şablonlardan üretilir; etkinlik türüne göre başlık,
  * ikon ve ilgili kural numaraları değişir.
  */
-import { DAYS, DAYS_SHORT, lang, money, t } from "../i18n";
-import type { Match, State, TemplateKey } from "./types";
+import { DAYS, DAYS_SHORT, lang, money, MONTHS, t, type MsgKey } from "../i18n";
+import type { ExpenseCat, Match, State, TemplateKey } from "./types";
 import { POSITIONS } from "./types";
 import { render, templateOf } from "./templates";
-import { ddmm, matchStart, weekday } from "./dates";
+import { ddmm, matchStart, monthKey, parseISO, weekday } from "./dates";
 import { MATCH_MINUTES } from "./calendar";
 import { fieldOf, mapsUrl } from "./fields";
 import { capOf, cleanTeams, getP, isGK, lineup } from "./lineup";
 import { billOf, estShare } from "./money";
-import { accounts, statement, type Liability, type Statement } from "./ledger";
+import { accounts, monthSummary, statement, type Liability, type Statement } from "./ledger";
 import { phoneDigits } from "./text";
 import { agreeLabel, agreeValue, eventTitle, isFootball, kindOf, L } from "./kinds";
 import { lockAt, lockHours } from "./roster";
@@ -282,6 +282,38 @@ export function balanceText(s: State, m: Match): string {
   ];
   if (b.repeat != null) lines.push(t("balRepeat", { p: Math.round(b.repeat * 100) }));
   lines.push("", fb && s.settings.perf ? t("balHowPerf") : t("balHow"));
+  return lines.join("\n");
+}
+
+const EXP_LABEL: Record<ExpenseCat, MsgKey> = { ball: "expBall", bib: "expBib", water: "expWater", other: "expOther" };
+const signed = (n: number) => (n < 0 ? "−" + money(-n) : money(n));
+
+/**
+ * Kasa ve aylık özet (Kural 2.2): o ay oynananlar, sahaya ödenen, oyunculara düşen paylar ve
+ * paylardan artan (yuvarlama ya da sabit ücret), toplanan ödemeler, giderler kategori kategori,
+ * kasada kalan. Kişi adı, borç ve gider notu yazılmaz (notta isim geçebilir).
+ */
+export function cashSummaryText(s: State, month: string, today: string): string {
+  const x = monthSummary(s, month);
+  const d = parseISO(month + "-01");
+  const lines = [t("csTitle", { m: MONTHS[lang()][d.getMonth()] + " " + d.getFullYear() }), ""];
+  lines.push(t("csPlayed", { n: x.played }) + (x.cancelled ? " " + t("csCancelled", { n: x.cancelled }) : ""));
+  lines.push(t("csField", { a: money(x.fieldCost) }));
+  lines.push(t("csBilled", { a: money(x.billed) }));
+  const diff = Math.round((x.billed - x.fieldCost) * 100) / 100;
+  if (diff > 0) lines.push(t("csSurplus", { a: money(diff) }));
+  else if (diff < 0) lines.push(t("csShort", { a: money(-diff) }));
+  if (x.extras) lines.push(t("csExtras", { a: money(x.extras) }));
+  lines.push(t("csCollected", { a: money(x.collected) }));
+  lines.push("", t("csExpenses", { a: money(x.expenses) }));
+  const byCat = new Map<ExpenseCat, number>();
+  for (const e of s.expenses) if (monthKey(e.at) === month) byCat.set(e.cat, (byCat.get(e.cat) || 0) + e.amount);
+  for (const cat of Object.keys(EXP_LABEL) as ExpenseCat[]) {
+    const a = byCat.get(cat);
+    if (a) lines.push("• " + t(EXP_LABEL[cat]) + ": " + money(a));
+  }
+  lines.push("", t(month >= monthKey(today) ? "csCashNow" : "csCashEnd", { a: signed(x.cash) }));
+  lines.push("", t("csFoot"));
   return lines.join("\n");
 }
 

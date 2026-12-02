@@ -24,7 +24,7 @@ import { parseBulkLine, type BulkLine } from "../domain/bulk";
 import { applyPlanReport, choose, listDateIssues, listTarget, listWhen, parseList, planList, type PlanResult, type PlanRow } from "../domain/signup";
 import { openPasteSheet, showPastePreview, type PasteRoute } from "../ui/views/signup";
 import { liabilities } from "../domain/ledger";
-import { balanceText, debtReminderText, guestPayText, personalPayText, promotedText, statementText, waLink } from "../domain/messages";
+import { balanceText, cashSummaryText, debtReminderText, guestPayText, personalPayText, promotedText, statementText, waLink } from "../domain/messages";
 import { openRemindSheet } from "../ui/views/remind";
 import { applyBank, parseBank, planBank, type BankRow } from "../domain/bank";
 import { openBankSheet, showBankPreview } from "../ui/views/bank";
@@ -732,6 +732,10 @@ registerActions({
   shareSheet: (ds) => {
     const ta = $<HTMLTextAreaElement>("#mtext");
     if (ta) shareText(ta.value).then((r) => sentIf(r, ds.id, ds.k));
+  },
+  /** Kasa ve aylık özet: önizlenir, gruba paylaşılır; kişi adı ve borç yazmaz (Kural 2.2). */
+  cashShare: (ds) => {
+    if (ds.v) openShareSheet(t("cashShare"), cashSummaryText(store.s, ds.v, today()));
   },
   /** Takım dengesi özeti: önizlenir, sonra paylaşılır (Kural 3.1). */
   balanceShare: () => {

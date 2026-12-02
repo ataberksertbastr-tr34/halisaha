@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { parseBackup } from "../src/domain/migrate";
-import { msgInvite, msgPay, msgResult, msgTeams, personalPayText, promotedText } from "../src/domain/messages";
+import { cashSummaryText, msgInvite, msgPay, msgResult, msgTeams, personalPayText, promotedText } from "../src/domain/messages";
 import { DEFAULT_TEMPLATES, LIST_PRESET, PLACEHOLDERS, render, TEMPLATE_KEYS } from "../src/domain/templates";
 import { setLang } from "../src/i18n";
 import { legacyMigrate, makeLegacy } from "./helpers/legacy";
@@ -172,5 +172,79 @@ describe("kısa liste biçimi (organizatörün WhatsApp kalıbı)", () => {
     const txt = msgInvite(s, m);
     expect(txt).toContain("\n1. Deneme Oyuncu 1 🧤\n2. Deneme Oyuncu 2\n3.\n");
     expect(txt).not.toContain("1-");
+  });
+});
+
+describe("kasa ve aylık özet (Kural 2.2)", () => {
+  /** Ekim: bir maç (artan yok). Kasım: iki maç (yuvarlamadan artan), bir iptal, ek harcama, giderler. */
+  function cashState() {
+    setLang("tr");
+    const ps = [player("a", "Kaleci Kaan", 3, "GK"), player("b", "Berk Deneme"), player("c", "Cem Deneme"), player("d", "Deniz Deneme"), player("e", "Ege Deneme")];
+    const played = (id: string, date: string, price: number, payers: string[], share: number) =>
+      match(id, { date, price, status: "played", bill: { payers, share } });
+    const s = state(ps, [
+      played("o1", "2026-10-20", 900, ["b", "c", "d"], 300),
+      played("n1", "2026-11-03", 1000, ["b", "c", "d"], 335),
+      played("n2", "2026-11-10", 1200, ["b", "c", "d", "e"], 320),
+      match("n3", { date: "2026-11-17", status: "cancelled" }),
+    ]);
+    const pay = (id: string, pid: string, amount: number, at: string) => s.payments.push({ id, pid, amount, at });
+    ["b", "c", "d"].forEach((x, i) => pay("po" + i, x, 300, "2026-10-20"));
+    ["b", "c", "d"].forEach((x, i) => pay("pn" + i, x, 335, "2026-11-04"));
+    pay("pm1", "b", 320, "2026-11-11");
+    pay("pm2", "c", 320, "2026-11-11");
+    pay("px", "e", 150, "2026-11-11");
+    s.charges.push({ id: "x1", pid: "e", amount: 150, at: "2026-11-10", note: "500 boya topu" });
+    s.expenses.push(
+      { id: "e1", at: "2026-10-05", amount: 100, cat: "bib", note: "" },
+      { id: "e2", at: "2026-11-02", amount: 600, cat: "ball", note: "Berk Deneme aldı" },
+      { id: "e3", at: "2026-11-03", amount: 50, cat: "water", note: "" },
+      { id: "e4", at: "2026-11-10", amount: 30, cat: "water", note: "" },
+    );
+    return s;
+  }
+
+  it("toplanan, sahaya ödenen, artan, giderler kategori kategori, kasa; kişi adı, borç ve not yok", () => {
+    const text = cashSummaryText(cashState(), "2026-11", "2026-11-20");
+    expect(text).toBe([
+      "💰 *Predators kasa özeti – Kasım 2026*",
+      "",
+      "⚽ Oynanan maç ve etkinlik: 2 (+1 iptal)",
+      "🏟️ Saha ve tesislere ödenen: 2.200 ₺",
+      "🧾 Oyunculara düşen paylar: 2.285 ₺",
+      "➕ Paylardan artan: 85 ₺ (yuvarlama ya da sabit ücret, Kural 2.2)",
+      "🎯 Kişisel harcamalar (tesise aktarılan): 150 ₺",
+      "💵 Bu ay toplanan ödemeler: 1.795 ₺",
+      "",
+      "🛒 Ortak giderler: 680 ₺",
+      "• Top: 600 ₺",
+      "• Su: 80 ₺",
+      "",
+      "🏦 *Kasada şu an: −1.335 ₺*",
+      "",
+      "Paylardan artan para top, yelek, su gibi ortak giderlere harcanır (Kural 2.2).",
+    ].join("\n"));
+    for (const x of ["Berk", "Cem", "Deniz", "Ege", "Kaan", "boya", "aldı", "borç"]) expect(text).not.toContain(x);
+  });
+
+  it("geçmiş ay: ay sonu kasası; artan yoksa satır yok; sabit ücret sahayı karşılamazsa eksik", () => {
+    const s = cashState();
+    const oct = cashSummaryText(s, "2026-10", "2026-11-20");
+    expect(oct).toContain("⚽ Oynanan maç ve etkinlik: 1\n");
+    expect(oct).not.toContain("Paylardan artan:");
+    expect(oct).toContain("• Yelek: 100 ₺");
+    expect(oct).toContain("🏦 *Ay sonunda kasada: −100 ₺*");
+    s.matches.find((m) => m.id === "o1")!.bill = { payers: ["b", "c", "d"], share: 250 };
+    expect(cashSummaryText(s, "2026-10", "2026-11-20")).toContain("➖ Paylardan eksik kalan: 150 ₺ (kasadan karşılandı)");
+  });
+
+  it("İngilizce", () => {
+    const s = cashState();
+    setLang("en");
+    s.settings.lang = "en";
+    const text = cashSummaryText(s, "2026-11", "2026-11-20");
+    expect(text.split("\n")[0]).toBe("💰 *Predators cash summary – November 2026*");
+    expect(text).toContain("🏦 *Cash box now: −1.335 ₺*");
+    setLang("tr");
   });
 });
