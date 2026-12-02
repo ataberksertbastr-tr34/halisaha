@@ -358,6 +358,11 @@ Eşitleme açıksa veriler bulutta da durur; yine de arada bir yedek almak iyidi
   ödeme, avans, iade), biriken borçlar, kişiye özel WhatsApp hatırlatma, aylık
   özet, organizatör giderleri (top, yelek, su) ve kasa durumu. Etkinliklerde
   kişiye ya da herkese eşit bölünen ek harcamalar (boya, mermi, masa; Kural 15.4).
+- **Aylık özeti paylaş** (Ödemeler → Kasa, Kural 2.2): seçili ayın özeti gruba gider:
+  oynanan maç ve etkinlik sayısı, sahaya ödenen, oyunculara düşen paylar ve paylardan
+  artan (yuvarlama ya da sabit ücret), toplanan ödemeler, giderler kategori kategori
+  (top, yelek, su) ve kasada kalan. Kişi adı, borç ve gider notları yazmaz; mesaj
+  göndermeden önce düzenlenebilir.
 - **Paylaşım:** davet, kadro, takım, brifing, maç sonucu, araç, iptal ve ödeme mesajları
   tek dokunuşla WhatsApp'a. Halı saha şablonları Ayarlar'dan düzenlenebilir;
   diğer etkinliklerin mesajları türüne göre hazır gelir. Takım adları ve yelek

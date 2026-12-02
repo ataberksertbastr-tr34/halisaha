@@ -220,6 +220,14 @@ test("hesap defteri: kısmi ödeme, avans, gider ve kasa", async ({ page }) => {
   await expect(page.locator(".llist")).toContainText("Top");
   // 350 alındı − 3600 saha − 450 gider (fikstürde önceden 3 ödeme: 300+300+1000)
   await expect(page.locator(".cashbig")).toBeVisible();
+  // Aylık özet gruba: önizlenir; gider kategori kategori, kasa; kişi adı yok (Kural 2.2)
+  await page.locator('[data-a="cashShare"]').click();
+  const text = page.locator("#mtext");
+  await expect(text).toHaveValue(/^💰 \*Predators kasa özeti – Ekim 2026\*/);
+  await expect(text).toHaveValue(/\n• Top: 450 ₺\n/);
+  await expect(text).toHaveValue(/🏦 \*Kasada şu an: /);
+  expect(await text.inputValue()).not.toContain(name);
+  await expect(page.locator('[data-a="shareSheet"]')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
