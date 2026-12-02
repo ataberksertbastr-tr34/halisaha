@@ -150,6 +150,10 @@ Eşitlemeye giriş yapmış olmak gerekir; sayfa senin Firebase projende durur.
   mekânı, kadrosu (misafirler etiketli), yedek sırası, Belki sayısı, kadronun
   kesinleşme anı ve **paylaştığın** takımlar görünür. Telefon, IBAN, seviye,
   borç ve disiplin kaydı görünmez.
+- **Ben kimim?** Oyuncu sayfanın üstünden kendi adını seçer. Her etkinliğin
+  kartında "Kadrodasın (7.)", "Yedekte 2. sıradasın" ya da "Kadroda da yedekte de
+  adın yok" yazar, kendi adı vurgulanır. Seçim yalnızca oyuncunun kendi
+  telefonunda saklanır; sana ya da buluta gitmez. Misafirler listede yer almaz.
 - Uygulamanın kendiliğinden açtığı ama senin hiç el sürmediğin maçlar (davet
   gönderilmemiş, kimse yazılmamış) sayfada görünmez; oyuncular o gün maç var sanmaz.
   Maç günlerin her hafta değişiyorsa Ayarlar → **Önümüzdeki 4 maçı otomatik oluştur**'u

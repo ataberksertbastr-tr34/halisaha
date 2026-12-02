@@ -119,3 +119,27 @@ export function pubSnapshot(s: State, now: Date, today: string): PubPage {
     .map((m) => eventOf(s, m));
   return { v: 1, lang: s.settings.lang, events };
 }
+
+/** "Ben kimim?" seçimi için sayfadaki oyuncu adları (misafirler hariç), Türkçe alfabe sırasıyla. */
+export function pubNames(page: PubPage): string[] {
+  const set = new Set<string>();
+  for (const e of page.events) for (const x of e.playing.concat(e.wait)) if (!x.g && x.n) set.add(x.n);
+  return [...set].sort((a, b) => a.localeCompare(b, "tr"));
+}
+
+export type MeStatus = { k: "in"; n: number; team: string } | { k: "wait"; n: number } | { k: "out" };
+
+/**
+ * Oyuncunun kendini seçtiği adın bu etkinlikteki yeri (Kural 1.3): kadroda kaçıncı (takımlar
+ * paylaşıldıysa hangi takımda), yedekte kaçıncı ya da hiçbirinde değil. Misafir kayıtları eşleşmez.
+ */
+export function meStatus(e: PubEvent, me: string): MeStatus {
+  const at = (list: PubName[]) => (me ? list.findIndex((x) => !x.g && x.n === me) : -1);
+  const i = at(e.playing);
+  if (i >= 0) {
+    const team = !e.teams ? "" : at(e.teams.a.ids) >= 0 ? e.teams.a.name : at(e.teams.b.ids) >= 0 ? e.teams.b.name : "";
+    return { k: "in", n: i + 1, team };
+  }
+  const j = at(e.wait);
+  return j >= 0 ? { k: "wait", n: j + 1 } : { k: "out" };
+}

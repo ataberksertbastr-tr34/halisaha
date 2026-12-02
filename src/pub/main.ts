@@ -3,11 +3,14 @@
  * kadrosunu ve yedek sırasını salt okunur gösterir. Uygulamanın kendisini ve Firebase SDK'sını
  * yüklemez; tek belgeyi oturumsuz okur (firestore.rules: pub/{id} herkese açık okunur).
  * Dakikada bir ve sayfa öne gelince yenilenir.
+ *
+ * "Ben kimim?": oyuncu sayfadaki adlardan kendini seçer; seçim yalnızca kendi tarayıcısında saklanır.
+ * Her kartın başında kadroda mı, yedekte kaçıncı mı olduğu yazar ve kendi adı vurgulanır.
  */
 import "./pub.css";
 import { activeConfig, EMULATOR, EMULATOR_HOST } from "../sync/config";
 import { firestoreBase, readPub } from "../sync/firestore";
-import { validPubId, type PubEvent, type PubName, type PubPage } from "../domain/pubpage";
+import { meStatus, pubNames, validPubId, type PubEvent, type PubName, type PubPage } from "../domain/pubpage";
 
 type Lang = "tr" | "en";
 const TXT = {
@@ -17,6 +20,9 @@ const TXT = {
     squad: "Kadro", wait: "Yedek sırası", maybe: "Belki: {n} kişi", teams: "Takımlar", map: "Haritada aç", guest: "misafir",
     locked: "Kadro kesinleşti", lockAt: "Kadro {d} kesinleşir", left: "{n} kişi eksik", full: "Kadro dolu", going: "{n} kişi",
     updated: "Güncellendi: {d}", how: "Yazılmak ya da çıkmak için organizatöre WhatsApp'tan yaz. Kesinleşmeden sonra çekilen, yerine kimse gelmezse payını öder (Kural {r}).",
+    me: "Ben kimim?", mePick: "Adını seç", meHint: "Adını seçersen her etkinlikte kadroda mı, yedekte kaçıncı mı olduğun kartın başında yazar.",
+    meSaved: "Seçimin yalnızca bu telefonda saklanır.", meIn: "Kadrodasın ({n}.)", meTeam: "Kadrodasın ({n}.) · {t}",
+    meWait: "Yedekte {n}. sıradasın", meOut: "Kadroda da yedekte de adın yok", you: "sen",
     days: ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"],
   },
   en: {
@@ -25,6 +31,9 @@ const TXT = {
     squad: "Squad", wait: "Waitlist", maybe: "Maybe: {n}", teams: "Teams", map: "Open map", guest: "guest",
     locked: "Squad locked", lockAt: "Squad locks {d}", left: "{n} spots left", full: "Squad full", going: "{n} going",
     updated: "Updated: {d}", how: "To join or drop out, message the organiser on WhatsApp. Dropping out after the lock means paying your share unless someone replaces you (Rule {r}).",
+    me: "Who am I?", mePick: "Pick your name", meHint: "Pick your name to see at the top of each event whether you are in the squad or where you are on the waitlist.",
+    meSaved: "Your choice is saved on this phone only.", meIn: "You're in the squad (#{n})", meTeam: "You're in the squad (#{n}) · {t}",
+    meWait: "You're #{n} on the waitlist", meOut: "You're not in the squad or on the waitlist", you: "you",
     days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
   },
 };
@@ -51,11 +60,24 @@ function when(ms: number): string {
 }
 const safeUrl = (u: string) => (/^https:\/\//i.test(u) ? u : "");
 
-function names(list: PubName[]): string {
-  return list.map((x) => "<li>" + esc(x.n) + (x.g ? '<span class="pb-g">(' + esc(tx("guest")) + ")</span>" : "") + "</li>").join("");
+/** Kendini seçen oyuncunun adı mı (misafir kaydı sayılmaz). */
+const isMe = (x: PubName, me: string) => !!me && !x.g && x.n === me;
+
+function li(x: PubName, me: string): string {
+  const tag = x.g ? tx("guest") : isMe(x, me) ? tx("you") : "";
+  return (isMe(x, me) ? '<li class="me">' : "<li>") + esc(x.n) + (tag ? '<span class="pb-g">(' + esc(tag) + ")</span>" : "") + "</li>";
+}
+const names = (list: PubName[], me: string) => list.map((x) => li(x, me)).join("");
+
+/** Kartın başındaki "Kadrodasın (7.)" / "Yedekte 2. sıradasın" satırı. */
+function meLine(e: PubEvent, me: string): string {
+  if (!me) return "";
+  const st = meStatus(e, me);
+  const text = st.k === "in" ? (st.team ? tx("meTeam", { n: st.n, t: st.team }) : tx("meIn", { n: st.n })) : st.k === "wait" ? tx("meWait", { n: st.n }) : tx("meOut");
+  return '<p class="pb-me-st ' + st.k + '">' + esc(text) + "</p>";
 }
 
-function card(e: PubEvent, now: number): string {
+function card(e: PubEvent, now: number, me: string): string {
   const locked = !!e.lockAt && now >= e.lockAt;
   const n = e.playing.length;
   const count = e.cap ? n + "/" + e.cap : String(n);
@@ -63,14 +85,16 @@ function card(e: PubEvent, now: number): string {
   const map = safeUrl(e.map);
   let h = '<article class="pb-card"><h2>' + esc(e.icon + " " + e.title) + '</h2><div class="pb-when">' + esc(day(e.date) + " · " + e.time) + "</div>";
   if (e.venue) h += '<div class="pb-venue">' + esc(e.venue) + (map ? ' · <a href="' + esc(map) + '" target="_blank" rel="noopener">' + esc(tx("map")) + "</a>" : "") + "</div>";
+  h += meLine(e, me);
   h += '<div class="pb-status"><span class="pb-count">' + esc(count) + '</span><span class="pb-sub">' + esc(sub) + "</span>" +
     (e.lockAt ? '<span class="pb-chip ' + (locked ? "lock" : "open") + '">' + esc(locked ? tx("locked") : tx("lockAt", { d: when(e.lockAt) })) + "</span>" : "") + "</div>";
   if (e.teams) {
-    const team = (t: NonNullable<PubEvent["teams"]>["a"]) => '<div class="pb-team"><b><span class="pb-dot" style="background:' + esc(/^#[0-9a-f]{6}$/i.test(t.color) ? t.color : "#999") + '"></span>' + esc(t.name) + "</b><ul>" + t.ids.map((x) => "<li>" + esc(x.n) + "</li>").join("") + "</ul></div>";
+    const team = (t: NonNullable<PubEvent["teams"]>["a"]) => '<div class="pb-team"><b><span class="pb-dot" style="background:' + esc(/^#[0-9a-f]{6}$/i.test(t.color) ? t.color : "#999") + '"></span>' + esc(t.name) + "</b><ul>" +
+      t.ids.map((x) => (isMe(x, me) ? '<li class="me">' : "<li>") + esc(x.n) + "</li>").join("") + "</ul></div>";
     h += "<h3>" + esc(tx("teams")) + '</h3><div class="pb-teams">' + team(e.teams.a) + team(e.teams.b) + "</div>";
   }
-  if (n) h += "<h3>" + esc(tx("squad")) + '</h3><ol class="pb-list">' + names(e.playing) + "</ol>";
-  if (e.wait.length) h += "<h3>" + esc(tx("wait")) + '</h3><ol class="pb-list">' + names(e.wait) + "</ol>";
+  if (n) h += "<h3>" + esc(tx("squad")) + '</h3><ol class="pb-list">' + names(e.playing, me) + "</ol>";
+  if (e.wait.length) h += "<h3>" + esc(tx("wait")) + '</h3><ol class="pb-list">' + names(e.wait, me) + "</ol>";
   if (e.maybe) h += '<p class="pb-sub">' + esc(tx("maybe", { n: e.maybe })) + "</p>";
   h += '<p class="pb-sub">' + esc(tx("how", { r: e.lockRule })) + "</p>";
   return h + "</article>";
@@ -78,7 +102,65 @@ function card(e: PubEvent, now: number): string {
 
 const root = () => document.getElementById("pb")!;
 function message(text: string): void {
+  last = null;
   root().innerHTML = '<p class="pb-msg">' + esc(text) + '</p><p class="pb-foot"><button type="button" class="pb-btn" id="pb-refresh">' + esc(tx("refresh")) + "</button></p>";
+}
+
+/**
+ * "Ben kimim?" seçimi yalnızca bu tarayıcıda, sayfa bağlantısına göre saklanır. Tarayıcı saklamaya
+ * izin vermezse (gizli sekme) seçim bu açılış boyunca bellekte kalır; dakikalık yenileme silmez.
+ */
+const meKey = (id: string) => "predators.pub.me." + id;
+const memMe: Record<string, string> = {};
+function getMe(id: string): string {
+  if (id in memMe) return memMe[id];
+  try {
+    return localStorage.getItem(meKey(id)) || "";
+  } catch {
+    return "";
+  }
+}
+function setMe(id: string, name: string): void {
+  memMe[id] = name;
+  try {
+    if (name) localStorage.setItem(meKey(id), name);
+    else localStorage.removeItem(meKey(id));
+  } catch {
+    /* saklanamazsa seçim bellekte, bu açılışla sınırlı kalır */
+  }
+}
+
+/** Son okunan sayfa: seçim değişince ağa gitmeden yeniden çizilir. */
+let last: { id: string; page: PubPage; at: number; me: string } | null = null;
+
+function picker(opts: string[], me: string): string {
+  return '<div class="pb-me-row"><label for="pb-me-sel">' + esc(tx("me")) + '</label><select id="pb-me-sel"><option value="">' + esc(tx("mePick")) + "</option>" +
+    opts.map((n) => '<option value="' + esc(n) + '"' + (n === me ? " selected" : "") + ">" + esc(n) + "</option>").join("") +
+    '</select></div><p class="pb-sub" id="pb-me-hint"></p>';
+}
+
+function render(): void {
+  if (!last) return;
+  const { page, at, me } = last;
+  if (!document.getElementById("pb-ev")) root().innerHTML = '<section class="pb-me" id="pb-me" hidden></section><div id="pb-ev"></div>';
+  // Seçilen ad bu hafta hiçbir listede yoksa da seçili kalır
+  const found = pubNames(page);
+  const opts = me && !found.includes(me) ? found.concat(me).sort((a, b) => a.localeCompare(b, "tr")) : found;
+  const box = document.getElementById("pb-me")!;
+  // Seçici yalnızca ad listesi değişince yeniden kurulur: dakikalık yenileme açık seçiciyi kapatmasın
+  const key = lang + "\n" + opts.join("\n");
+  if (box.dataset.key !== key) {
+    box.dataset.key = key;
+    box.innerHTML = picker(opts, me);
+  }
+  box.hidden = !opts.length;
+  const sel = document.getElementById("pb-me-sel") as HTMLSelectElement | null;
+  if (sel && sel.value !== me) sel.value = me;
+  const hint = document.getElementById("pb-me-hint");
+  if (hint) hint.textContent = me ? tx("meSaved") : tx("meHint");
+  const now = Date.now();
+  document.getElementById("pb-ev")!.innerHTML = (page.events.length ? page.events.map((e) => card(e, now, me)).join("") : '<p class="pb-msg">' + esc(tx("none")) + "</p>") +
+    '<p class="pb-foot">' + esc(tx("updated", { d: when(at) })) + '<br><button type="button" class="pb-btn" id="pb-refresh">' + esc(tx("refresh")) + "</button></p>";
 }
 
 let busy = false;
@@ -95,9 +177,8 @@ async function load(): Promise<void> {
     lang = page.lang === "en" ? "en" : "tr";
     document.documentElement.lang = lang;
     document.getElementById("pb-sub")!.textContent = tx("sub");
-    const now = Date.now();
-    root().innerHTML = (page.events.length ? page.events.map((e) => card(e, now)).join("") : '<p class="pb-msg">' + esc(tx("none")) + "</p>") +
-      '<p class="pb-foot">' + esc(tx("updated", { d: when(doc.at) })) + '<br><button type="button" class="pb-btn" id="pb-refresh">' + esc(tx("refresh")) + "</button></p>";
+    last = { id, page, at: doc.at, me: getMe(id) };
+    render();
   } catch {
     message(navigator.onLine === false ? tx("offline") : tx("error"));
   } finally {
@@ -107,6 +188,13 @@ async function load(): Promise<void> {
 
 document.addEventListener("click", (e) => {
   if ((e.target as HTMLElement).closest("#pb-refresh")) void load();
+});
+document.addEventListener("change", (e) => {
+  const t = e.target as HTMLElement;
+  if (t.id !== "pb-me-sel" || !last) return;
+  last.me = (t as HTMLSelectElement).value;
+  setMe(last.id, last.me);
+  render();
 });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") void load();

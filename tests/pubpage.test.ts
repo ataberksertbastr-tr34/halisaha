@@ -3,7 +3,7 @@
  * etkinliklerle sınırlıdır, takımlar yalnızca paylaşıldıysa görünür. İsimler uydurmadır.
  */
 import { describe, expect, it } from "vitest";
-import { newPubId, pubSnapshot, validPubId } from "../src/domain/pubpage";
+import { meStatus, newPubId, pubNames, pubSnapshot, validPubId } from "../src/domain/pubpage";
 import { ensureUpcoming } from "../src/domain/schedule";
 import { teamsSig } from "../src/domain/todo";
 import { migrate } from "../src/domain/migrate";
@@ -124,5 +124,37 @@ describe("sayfa kimliği ve ayarı", () => {
     r.players[0].rating = 4;
     const out = merge3(b, l, r);
     expect([out.settings.pubId, out.players[0].rating]).toEqual([id, 4]);
+  });
+});
+
+describe("Ben kimim? (oyuncunun kendi seçimi)", () => {
+  it("seçilebilecek adlar: kadro ve yedek, misafirler hariç, tekrarsız, Türkçe alfabe sırasıyla", () => {
+    const s = setup();
+    s.players.push(player("i", "İlker Deneme"), player("c2", "Çağrı Deneme"), player("z", "Zafer Deneme"));
+    const m2 = match("m2", { date: "2026-10-17", time: "11:00" });
+    allIn(m2, ["a", "i", "c2"]);
+    s.matches.push(m2);
+    const names = pubNames(pubSnapshot(s, NOW, TODAY));
+    expect(names).toEqual(["Ali Deneme", "Berk Deneme", "Cem Deneme", "Çağrı Deneme", "Deniz Deneme", "Ege Deneme", "Fatih Deneme", "İlker Deneme"]);
+    // Belki diyen (Hakan) ve hiç yazılmayan (Zafer) listede yok; misafir seçilemez
+    expect(names).not.toContain("Misafir Mert");
+  });
+
+  it("kadroda kaçıncı, yedekte kaçıncı ya da yok; takımlar paylaşıldıysa takımı", () => {
+    const s = setup();
+    const e = pubSnapshot(s, NOW, TODAY).events[0];
+    expect(meStatus(e, "Cem Deneme")).toEqual({ k: "in", n: 3, team: "" });
+    expect(meStatus(e, "Fatih Deneme")).toEqual({ k: "wait", n: 1 });
+    expect(meStatus(e, "Hakan Deneme")).toEqual({ k: "out" });
+    // Misafirle aynı adı seçen biri misafirin yerini sahiplenmez; boş seçim hiçbir şeye uymaz
+    expect(meStatus(e, "Misafir Mert")).toEqual({ k: "out" });
+    expect(meStatus(e, "")).toEqual({ k: "out" });
+    const m = s.matches[0];
+    m.teams = { a: ["a", "b", "c"], b: ["d", "e", "g1"] };
+    m.sent.teams = 1;
+    m.sent.teamsSig = teamsSig(m);
+    const t = pubSnapshot(s, NOW, TODAY).events[0];
+    expect(meStatus(t, "Cem Deneme")).toEqual({ k: "in", n: 3, team: t.teams!.a.name });
+    expect(meStatus(t, "Deniz Deneme")).toEqual({ k: "in", n: 4, team: t.teams!.b.name });
   });
 });
