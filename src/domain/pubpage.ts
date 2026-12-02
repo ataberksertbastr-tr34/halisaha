@@ -3,6 +3,7 @@
  * takımlar. Organizatör Ayarlar'dan açarsa kendi Firebase projesinde herkesin okuyabildiği tek bir
  * belgeye yazılır; oyuncular tahmin edilemeyen bir bağlantıyla görür. Yalnızca WhatsApp grubunda
  * zaten paylaşılan bilgiler yer alır: telefon, IBAN, seviye, borç, disiplin ve misafiri getiren yazılmaz.
+ * Kişi başı ücret davet mesajında da herkese yazıldığı için yayınlanır (Kural 2.1–2.3, 15.4).
  */
 import type { Lang } from "../i18n";
 import type { Match, State } from "./types";
@@ -11,6 +12,7 @@ import { capOf, getP, isGuest, lineup } from "./lineup";
 import { eventTitle, isFootball, kindOf, L } from "./kinds";
 import { fieldOf, mapsUrl } from "./fields";
 import { lockAt } from "./roster";
+import { estShare, fixedShareOf, isFree, shareOf } from "./money";
 import { teamColor, teamName } from "./teamstyle";
 import { teamsSig } from "./todo";
 import { pristineAuto } from "./schedule";
@@ -23,6 +25,8 @@ export interface PubName {
   n: string;
   /** Misafir */
   g?: 1;
+  /** Ücret ödemez: kaleciler ücretsizse kaleci (Kural 2.1). Yalnızca ücretli etkinlikte yazılır. */
+  f?: 1;
 }
 
 export interface PubTeam {
@@ -49,6 +53,16 @@ export interface PubEvent {
   maybe: number;
   /** Organizatör takımları paylaştıysa (paylaşıldığı gibi) */
   teams?: { a: PubTeam; b: PubTeam };
+  /**
+   * Kişi başı ücret (0 ya da yoksa gösterilmez). fee: kesinleşmeden önceki tahmin; feeLocked:
+   * kesinleşme anından sonra gösterilecek pay (yayın anındaki ödeyenlere göre). Organizatör bir şey
+   * değiştirmedikçe sayfa yeniden yayınlanmadığı için ikisi birlikte yazılır, sayfa kesinleşme anına
+   * göre seçer. Sabit ücrette ikisi aynıdır ve tahmin değildir. feeRule: ödeme kuralı.
+   */
+  fee?: number;
+  feeLocked?: number;
+  feeFixed?: 1;
+  feeRule?: string;
 }
 
 export interface PubPage {
@@ -66,10 +80,12 @@ export function newPubId(rnd: (n: number) => Uint8Array = (n) => crypto.getRando
 /** Sayfa kimliği geçerli mi (bağlantıdan okunurken ve kurallarda aynı biçim). */
 export const validPubId = (id: string): boolean => /^[a-z0-9]{20,40}$/.test(id);
 
-function names(s: State, m: Match, ids: string[]): PubName[] {
+function names(s: State, m: Match, ids: string[], paid: boolean): PubName[] {
   return ids.map((id) => {
-    const n = getP(s, m, id)?.name || "";
-    return isGuest(s, id) ? { n, g: 1 as const } : { n };
+    const x: PubName = { n: getP(s, m, id)?.name || "" };
+    if (isGuest(s, id)) x.g = 1;
+    if (paid && isFree(s, m, id)) x.f = 1;
+    return x;
   }).filter((x) => x.n);
 }
 
@@ -77,14 +93,18 @@ function names(s: State, m: Match, ids: string[]): PubName[] {
 function sharedTeams(s: State, m: Match): PubEvent["teams"] {
   if (!m.sent.teams || !m.teams.a.length || !m.teams.b.length) return undefined;
   if (m.sent.teamsSig !== teamsSig(m)) return undefined;
-  const side = (k: "a" | "b"): PubTeam => ({ name: teamName(s, k), color: teamColor(s, k), ids: names(s, m, m.teams[k]) });
+  const side = (k: "a" | "b"): PubTeam => ({ name: teamName(s, k), color: teamColor(s, k), ids: names(s, m, m.teams[k], false) });
   return { a: side("a"), b: side("b") };
 }
 
-function eventOf(s: State, m: Match): PubEvent {
+function eventOf(s: State, m: Match, now: Date): PubEvent {
   const { playing, wait } = lineup(s, m);
   const f = fieldOf(s, m);
   const fb = isFootball(m);
+  const fixed = fixedShareOf(s, m);
+  const fee = fixed || estShare(s, m, now);
+  const feeLocked = fixed || shareOf(s, m);
+  const paid = fee > 0 || feeLocked > 0;
   const e: PubEvent = {
     icon: kindOf(m).emoji,
     title: fb && !m.title ? L(kindOf(m).name) : eventTitle(m),
@@ -95,10 +115,16 @@ function eventOf(s: State, m: Match): PubEvent {
     cap: capOf(s, m),
     lockAt: lockAt(m)?.getTime() || 0,
     lockRule: fb ? "1.4" : "15.3",
-    playing: names(s, m, playing),
-    wait: names(s, m, wait),
+    playing: names(s, m, playing, paid),
+    wait: names(s, m, wait, paid),
     maybe: Object.keys(m.att).filter((id) => m.att[id] === "maybe" && getP(s, m, id)).length,
   };
+  if (paid) {
+    e.fee = fee;
+    e.feeLocked = feeLocked;
+    if (fixed) e.feeFixed = 1;
+    e.feeRule = fb ? "2.3" : "15.4";
+  }
   const teams = sharedTeams(s, m);
   if (teams) e.teams = teams;
   return e;
@@ -116,7 +142,7 @@ export function pubSnapshot(s: State, now: Date, today: string): PubPage {
     .filter((m) => !pristineAuto(s, m))
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
     .slice(0, PUB_EVENTS)
-    .map((m) => eventOf(s, m));
+    .map((m) => eventOf(s, m, now));
   return { v: 1, lang: s.settings.lang, events };
 }
 
