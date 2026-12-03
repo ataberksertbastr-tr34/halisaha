@@ -207,6 +207,75 @@ export function ruleShareText(item: RuleItem, goldenLabel: string): string {
   return (item.flag ? "⚠️ " : "📖 ") + "Kural " + item.id + " – " + item.title + "\n" + stripMd(item.text);
 }
 
+/**
+ * Kural kitabının parmak izi: madde kimliği → [özet, başlık]. Cihazda saklanır; uygulama
+ * güncellenip KURALLAR.md değişince hangi maddelerin değiştiğini bulmaya yarar.
+ */
+export type RuleSnap = Record<string, [string, string]>;
+
+/** Kitaptaki bütün maddeler okuma sırasıyla: önce altın kurallar, sonra bölümler. */
+function allItems(book: RuleBook): RuleItem[] {
+  return [...book.golden, ...book.sections.flatMap((s) => s.items)];
+}
+
+/** Kısa ve kararlı özet (FNV-1a, 32 bit). */
+function digest(s: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36);
+}
+
+/** Vurgu (**kalın**) ve boşluk farkı değişiklik sayılmaz; başlık, bayrak ve metin sayılır. */
+const clean = (s: string) => stripMd(s).replace(/\s+/g, " ").trim();
+
+export function ruleSnapshot(book: RuleBook): RuleSnap {
+  const out: RuleSnap = {};
+  for (const it of allItems(book)) out[it.id] = [digest(clean(it.title) + "|" + (it.flag || "") + "|" + clean(it.text)), it.title];
+  return out;
+}
+
+export interface RuleChanges {
+  /** Yeni hâli duyurulacak maddeler, kitap sırasıyla; added: son görülen kitapta yoktu */
+  items: { it: RuleItem; added: boolean }[];
+  /** Kitaptan çıkarılan maddeler (son görülen başlıklarıyla) */
+  removed: { id: string; title: string }[];
+}
+
+/** Son görülen kitaba göre değişen, eklenen ve çıkarılan maddeler. */
+export function ruleChanges(book: RuleBook, seen: RuleSnap): RuleChanges {
+  const now = ruleSnapshot(book);
+  const has = (id: string) => Object.prototype.hasOwnProperty.call(seen, id);
+  const items = allItems(book).filter((it) => !has(it.id) || seen[it.id][0] !== now[it.id][0]).map((it) => ({ it, added: !has(it.id) }));
+  const removed = Object.keys(seen).filter((id) => !Object.prototype.hasOwnProperty.call(now, id)).map((id) => ({ id, title: seen[id][1] || "" }));
+  return { items, removed };
+}
+
+/** Değişikliklerin madde numaraları (altın kural "A3" olarak), kitap sırasıyla. */
+export function changeIds(c: RuleChanges): string[] {
+  return [...c.items.map((x) => x.it.id), ...c.removed.map((x) => x.id)];
+}
+
+/**
+ * Kural kitabı değişikliği duyurusu: değişen ve eklenen maddelerin yeni hâli, çıkarılanlar ve
+ * "duyurudan sonraki ilk maçtan geçerli" notu (Kural 12.2), tek mesajda.
+ */
+export function ruleNewsText(book: RuleBook, c: RuleChanges, lang: "tr" | "en" = "tr"): string {
+  const en = lang === "en";
+  const gold = (id: string) => (en ? "Golden rule " : "Altın kural ") + id.slice(1);
+  const line = (it: RuleItem) => (it.id.startsWith("A") ? "⭐ *" + gold(it.id) + ":* " + stripMd(it.text) : itemLine(it));
+  const added = c.items.some((x) => x.added);
+  const out = ["📣 *" + (en ? "Rule book updated" : "Kural kitabı güncellendi") + "*" +
+    (c.items.length ? "\n" + (added ? (en ? "New and changed rules:" : "Yeni ve değişen maddeler:") : (en ? "New wording of the changed rules:" : "Değişen maddelerin yeni hâli:")) : "")];
+  for (const x of c.items) out.push((x.added ? "🆕 " : "") + line(x.it));
+  if (c.removed.length) out.push((en ? "Removed: " : "Kaldırılan maddeler: ") + c.removed.map((r) => "*" + (r.id.startsWith("A") ? gold(r.id) : r.id + (r.title ? " " + r.title : "")) + "*").join(", "));
+  out.push(en ? "The changes apply from the first match after this announcement (Rule 12.2)." : "Değişiklikler bu duyurudan sonraki ilk maçtan itibaren geçerlidir (Kural 12.2).");
+  out.push(footer(book));
+  return out.join("\n\n");
+}
+
 export function stripMd(s: string): string {
   return s.replace(/\*\*(.+?)\*\*/g, "$1").replace(/\*(.+?)\*/g, "$1");
 }

@@ -670,6 +670,9 @@ section[id^="rule-s"], section[id^="rule-p"] { scroll-margin-top: 12px; }
 /* Rozet 26 px; dokunma alanı en az 44 × 44 (dar rozette yanlara da taşar) */
 .rchip::after { content: ""; position: absolute; inset: -9px min(-2px, calc(50% - 22px)); }
 .rchip:hover { background: color-mix(in srgb, var(--gold) 14%, transparent); }
+.rnews { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; margin-top: 6px; }
+.banner-tx .rnews { display: flex; }
+.rgone { display: inline-flex; align-items: center; min-height: 26px; padding: 0 8px; border-radius: 13px; border: 1px dashed var(--hair); color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .06em; }
 .rref { color: var(--gold-ink); font-weight: 700; text-decoration: none; border-bottom: 1px dotted currentColor; }
 
 /* hazırlık listesi ve ön anlaşmalar */

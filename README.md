@@ -308,6 +308,13 @@ Eşitleme açıksa veriler bulutta da durur; yine de arada bir yedek almak iyidi
 - **Duyurular:** uygulamaya geçiş (Kural 14.3), iptal (1.9; iptal edilmiş maçlar
   da seçilebilir), kural değişikliği (12.2) ve grup kuralları hatırlatması için
   hazır, düzenlenebilir metinler.
+- **Kural kitabı güncellendi:** uygulama güncellenip KURALLAR.md'de bir madde
+  değiştiyse, eklendiyse ya da çıkarıldıysa Kurallar ve Daha sayfalarının üstünde
+  bir şerit, Duyurular'ın en üstünde bir kart çıkar ("Değişen maddeler: 2.4, 14.1").
+  Duyur, değişen maddelerin yeni hâlini ve "duyurudan sonraki ilk maçtan geçerli"
+  notunu (Kural 12.2) tek mesajda gönderir; paylaşınca ya da kopyalayınca kart kalkar,
+  istenirse duyurmadan kapatılır. Kitabın son görülen hâli yalnızca cihazda tutulur
+  (eşitlenmez); ilk açılışta sessizce kaydedilir.
 - **Maç:** haftalık günlere göre ileriye 4 maç otomatik planlanır. Maç günü ya da
   saati değişince (ör. Salı/Perşembe 21:00 → Cuma 22:00) eski günlere açılmış, el
   sürülmemiş boş maçlar kendiliğinden kalkar; içine yazılan, rezerve edilen ya da
