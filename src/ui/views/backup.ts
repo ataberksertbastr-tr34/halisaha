@@ -9,6 +9,7 @@ import type { State } from "../../domain/types";
 import { showModal } from "../modal";
 import { sheetHead } from "../sheets";
 import { IC } from "../icons";
+import { foldSection } from "../fold";
 
 export function lastBackupText(meta: Meta, now = Date.now()): string {
   if (!meta.lastExportAt) return t("backupNever");
@@ -18,15 +19,16 @@ export function lastBackupText(meta: Meta, now = Date.now()): string {
 
 export function backupSection(): string {
   const meta = getMeta();
-  let h = '<section class="section" aria-labelledby="h-bk"><h2 id="h-bk">' + esc(t("backup")) + "</h2>";
-  h += '<p class="muted small">' + esc(lastBackupText(meta)) + " " + esc(storageMode() === "local" ? t("storageLocal") : meta.persisted ? t("persistOn") : t("persistOff")) + "</p>";
+  let h = '<p class="muted small">' + esc(lastBackupText(meta)) + " " + esc(storageMode() === "local" ? t("storageLocal") : meta.persisted ? t("persistOn") : t("persistOff")) + "</p>";
   h += '<div class="row"><button type="button" class="btn primary grow" data-a="shareBackup">' + IC.share + esc(t("shareBackup")) + "</button>" +
     '<button type="button" class="btn grow" data-a="downloadBackup">' + IC.download + esc(t("downloadBackup")) + "</button>" +
     '<button type="button" class="btn grow" data-a="export">' + IC.copy + esc(t("exportData")) + "</button></div>";
   h += "<h3>" + esc(t("restoreSection")) + '</h3><div class="row"><button type="button" class="btn grow" data-a="importOpen">' + IC.upload + esc(t("importData")) + "</button>" +
     '<button type="button" class="btn grow" data-a="versions">' + esc(t("localVersions")) + "</button></div>";
-  h += '<div class="row mt"><button type="button" class="btn danger" data-a="reset" data-confirm="1">' + esc(t("resetAll")) + "</button></div></section>";
-  return h;
+  h += '<div class="row mt"><button type="button" class="btn danger" data-a="reset" data-confirm="1">' + esc(t("resetAll")) + "</button></div>";
+  // Oyuncu listesi boşken (ilk kurulum) açık: "Yedekten yükle" aranmadan bulunsun. Maçlar sayılmaz,
+  // açılışta kendiliğinden planlanırlar.
+  return foldSection({ key: "bk", hid: "h-bk", title: t("backup"), body: h, open: !store.s.players.length });
 }
 
 /** "Yedekten yükle": dosya seçme + yapıştırma alanı. */

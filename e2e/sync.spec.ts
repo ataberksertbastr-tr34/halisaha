@@ -5,7 +5,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page, type Request } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { importBackupText, noHorizontalScroll, stubGoogle, watchErrors } from "./helpers";
+import { importBackupText, noHorizontalScroll, openSection, stubGoogle, watchErrors } from "./helpers";
 
 const V2 = readFileSync(resolve("tests/fixtures/backup-v2-legacy.json"), "utf8");
 const PW = "deneme123";
@@ -444,6 +444,7 @@ test("oyuncu sayfası: organizatör açar, oyuncu bağlantıdan kadroyu ve yedek
   const day = (await org.page.locator(".hero-day").textContent())!.trim();
 
   await org.page.goto("/#/settings");
+  await openSection(org.page, "h-pub");
   await sec.scrollIntoViewIfNeeded();
   await expect(sec).toContainText("Telefon, IBAN, seviye, borç ve disiplin kaydı görünmez");
   await sec.locator('[data-a="pubOn"]').click();

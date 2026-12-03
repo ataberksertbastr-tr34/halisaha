@@ -2,7 +2,7 @@
 import { expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { deadZones, importBackupText, noHorizontalScroll, openResults, test, watchErrors } from "./helpers";
+import { deadZones, importBackupText, noHorizontalScroll, openResults, openSection, test, watchErrors } from "./helpers";
 
 const V2 = readFileSync(resolve("tests/fixtures/backup-v2-legacy.json"), "utf8");
 const TABS = ["match", "teams", "pay", "players", "more"];
@@ -75,6 +75,7 @@ test("service worker sonrası internetsiz açılır, yüklenebilir", async ({ pa
   await page.goto("/#/settings");
   await expect(page.locator("#sync-status")).toContainText("Giriş yapılmadı");
   // Ayar değişince sayfa yeniden çizilir; her çizimde de Google betiği denenmemeli.
+  await openSection(page, "h-app");
   await page.locator('select[data-f="s.theme"]').selectOption("dark");
   await page.locator('select[data-f="s.theme"]').selectOption("light");
   await expect(page.locator("#sync-status")).toContainText("Giriş yapılmadı");
@@ -408,6 +409,7 @@ test("maç sonu: sonucu girilmemiş maç uyarısı, Ödemeler'de biten maç, son
   await noHorizontalScroll(page);
   // Şablon düzenleyicide sonuç önizlemesi son oynanan maçla
   await page.goto("/#/settings");
+  await openSection(page, "h-tpl");
   await page.locator('[data-a="tplEdit"][data-k="result"]').click();
   await expect(page.locator("#tpl-preview")).toContainText("Sarılar 3 – 2 Turuncular");
   await page.keyboard.press("Escape");

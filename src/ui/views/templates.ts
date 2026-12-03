@@ -12,6 +12,7 @@ import { guestPayText, ibanLine, matchVars, msgBrief, msgCancel, msgCars, msgInv
 import { showModal } from "../modal";
 import { sheetHead } from "../sheets";
 import { IC } from "../icons";
+import { foldSection } from "../fold";
 
 export const TPL_NAMES: Record<TemplateKey, MsgKey> = {
   invite: "tplInvite", squad: "tplSquad", teams: "tplTeams", brief: "tplBrief", pay: "tplPay", personalPay: "tplPersonalPay", promoted: "tplPromoted",
@@ -43,12 +44,12 @@ export function buildMessage(k: string, m: Match): { title: string; text: string
 
 export function templatesSection(): string {
   const custom = store.s.settings.templates;
-  let h = '<section class="section" aria-labelledby="h-tpl"><h2 id="h-tpl">' + esc(t("templates")) + '</h2><p class="small muted">' + esc(t("templatesHint")) + '</p><div class="flist">';
+  let h = '<p class="small muted">' + esc(t("templatesHint")) + '</p><div class="flist">';
   TEMPLATE_KEYS.forEach((k) => {
     h += '<div class="frow"><div class="pname"><strong>' + esc(t(TPL_NAMES[k])) + (custom[k] ? ' <span class="tag fix">' + esc(t("custom")) + "</span>" : "") + "</strong></div>" +
       '<button type="button" class="btn xs" data-a="tplEdit" data-k="' + k + '">' + esc(t("edit")) + "</button></div>";
   });
-  return h + "</div></section>";
+  return foldSection({ key: "tpl", hid: "h-tpl", title: t("templates"), body: h + "</div>" });
 }
 
 /** Önizleme için halı saha maçı: seçili maç halı sahaysa o, değilse sıradaki halı saha maçı. */

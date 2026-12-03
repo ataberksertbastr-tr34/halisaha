@@ -560,6 +560,11 @@ details.goals summary svg { width: 20px; height: 20px; color: var(--accent); }
 .lockbtn.on { color: var(--ink); background: var(--surface-3); }
 @media (max-width: 519px) { .teams { grid-template-columns: 1fr; } }
 details summary h2.inline { display: inline; margin: 0; }
+/* Ayarlar'ın katlanır bölümleri: kapalıyken tek satır */
+.section.fold { padding-top: 4px; padding-bottom: 4px; }
+.fold details[open] { padding-bottom: 10px; }
+.fold details[open] > summary { margin-bottom: 4px; }
+#sync-sec { scroll-margin-top: 12px; }
 details > summary { list-style: none; }
 details > summary::-webkit-details-marker { display: none; }
 details > summary::after { content: ""; width: 10px; height: 10px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin-left: auto; margin-right: 6px; transition: transform .15s; flex: 0 0 auto; }
