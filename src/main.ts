@@ -24,6 +24,7 @@ import { renderApp } from "./ui/shell";
 import { closeModal, handlePopForModal, isModalOpen } from "./ui/modal";
 import { runToastAction, toast } from "./ui/toast";
 import { addBanner, bannerHTML, renderBanners } from "./ui/banner";
+import { rememberFold } from "./ui/fold";
 import { refreshHeroStatus } from "./ui/shell";
 import { IC } from "./ui/icons";
 import { registerActions } from "./app/actions";
@@ -301,7 +302,10 @@ function bindEvents(): void {
     "toggle",
     (e) => {
       const d = e.target as HTMLDetailsElement;
-      if (d.dataset && d.dataset.keep) ui.open[d.dataset.keep] = d.open;
+      if (!d.dataset || !d.dataset.keep) return;
+      ui.open[d.dataset.keep] = d.open;
+      // Ayarlar'ın katlanır bölümleri: hâl uygulama kapanıp açılınca da kalır
+      if (d.dataset.fold) rememberFold(d.dataset.keep, d.open, d.dataset.fold === "1");
     },
     true,
   );

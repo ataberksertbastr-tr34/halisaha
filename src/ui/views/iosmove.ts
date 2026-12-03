@@ -46,7 +46,7 @@ export function iosMoveBanner(): string {
   if (!iosMoveShowing()) return "";
   const v = syncView();
   const ok = '<button type="button" class="btn sm ghost" data-a="iosMoveDismiss">' + esc(t("gotIt")) + "</button>";
-  const signIn = v.configured && !v.user ? '<button type="button" class="btn sm" data-a="nav" data-v="settings">' + esc(t("signIn")) + "</button>" : "";
+  const signIn = v.configured && !v.user ? '<button type="button" class="btn sm" data-a="nav" data-v="settings" data-id="sync">' + esc(t("signIn")) + "</button>" : "";
   if (!isStandalone()) {
     // Safari: veri varken, ana ekrana eklemeden önce
     const synced = !!v.user;

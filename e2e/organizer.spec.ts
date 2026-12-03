@@ -7,7 +7,7 @@
 import { expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { deadZones, importBackupText, noHorizontalScroll, openResults, test, watchErrors } from "./helpers";
+import { deadZones, importBackupText, noHorizontalScroll, openResults, openSection, test, watchErrors } from "./helpers";
 
 const V2 = readFileSync(resolve("tests/fixtures/backup-v2-legacy.json"), "utf8");
 
@@ -356,6 +356,7 @@ test("borç dökümü ve sırayla hatırlatma: kalem kalem döküm; herkese tek 
 
   // Şablon Ayarlar'da düzenlenebilir; kısa hatırlatma şablonu yerinde duruyor
   await page.goto("/#/settings");
+  await openSection(page, "h-tpl");
   const tpl = page.locator('section[aria-labelledby="h-tpl"]');
   await expect(tpl.locator(".frow", { hasText: "Kişisel ödeme hatırlatması" })).toHaveCount(1);
   await tpl.locator(".frow", { hasText: "Borç dökümü" }).locator('[data-a="tplEdit"]').click();
@@ -876,6 +877,7 @@ test("kısa liste biçimi: davet şablonu tek dokunuşla 1-İsim kalıbına dön
   await stubShare(page);
   await importBackupText(page, V2);
   await page.goto("/#/settings");
+  await openSection(page, "h-tpl");
   await page.locator('[data-a="tplEdit"][data-k="invite"]').click();
   await page.locator('[data-a="tplPreset"]').click();
   await expect(page.locator("#tpl-text")).toHaveValue(/^\{tamtarih\} \{GUN\} \{saat\}-\{bitis\}/);
@@ -1108,5 +1110,62 @@ test("karar bekleyenler: tekrarlanan geç ödeme ve habersiz gelmeme önerilir; 
   await page.goto("/#/match");
   await expect(page.locator(".todobox")).toBeVisible();
   await expect(page.locator(".todobox .pend-row")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("Ayarlar: maç ve ödeme üstte açık, seyrek bölümler kapalı ve son hâlleri hatırlanır", async ({ page }) => {
+  const errors = watchErrors(page);
+  const fold = (hid: string) => page.locator(`section[aria-labelledby="${hid}"] > details`);
+  const RARE = ["h-pub", "h-tb", "h-looks", "h-tpl", "h-bk", "h-app"];
+  // İlk kurulum (oyuncu yok): Yedekleme açık, "Yedekten yükle" aranmadan görünür
+  await page.goto("/#/settings");
+  await expect(page.locator("#view > section").first()).toHaveAttribute("aria-labelledby", "h-mp");
+  await expect(fold("h-bk")).toHaveAttribute("open", "");
+  await expect(page.locator('[data-a="importOpen"]')).toBeVisible();
+  await importBackupText(page, V2);
+
+  await page.goto("/#/settings");
+  // En sık değişenler en üstte, açık
+  const top = page.locator('#view > section[aria-labelledby="h-mp"]');
+  for (const f of ["slot.0.d", "slot.0.t", "s.format", "s.price", "s.fixedShare", "s.iban", "s.ibanName"]) await expect(top.locator(`[data-f="${f}"]`)).toBeVisible();
+  // Seyrek kullanılanlar tek satır, kapalı
+  for (const hid of RARE) {
+    await expect(fold(hid)).not.toHaveAttribute("open", "");
+    expect((await page.locator(`section[aria-labelledby="${hid}"]`).boundingBox())!.height).toBeLessThan(64);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(3300);
+  await noHorizontalScroll(page);
+  expect(await deadZones(page, "ayarlar")).toEqual([]);
+
+  // Açılan bölüm yeniden açılışta açık kalır; kapatılınca kapalı. Hâl toggle olayında (bir sonraki
+  // görevde) cihaza yazılır; yalnızca varsayılandan farklı seçim saklanır.
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("halisaha.folds") || "{}")["set-tpl"]);
+  await page.locator("#h-tpl").click();
+  await expect(fold("h-tpl")).toHaveAttribute("open", "");
+  await expect(page.locator('[data-a="tplEdit"][data-k="invite"]')).toBeVisible();
+  await expect.poll(saved).toBe(true);
+  await page.reload();
+  await expect(fold("h-tpl")).toHaveAttribute("open", "");
+  await expect(fold("h-looks")).not.toHaveAttribute("open", "");
+  // Ayar değişince yeniden çizilir; açık bölüm açık kalır
+  await page.locator('[data-f="s.price"]').fill("3200");
+  await page.locator('[data-f="s.price"]').press("Tab");
+  await expect(page.locator("#toast")).toContainText("Kaydedildi");
+  await expect(fold("h-tpl")).toHaveAttribute("open", "");
+  await page.locator("#h-tpl").click();
+  await expect(fold("h-tpl")).not.toHaveAttribute("open", "");
+  await expect.poll(saved).toBeUndefined();
+  await page.reload();
+  await expect(fold("h-tpl")).not.toHaveAttribute("open", "");
+
+  // Dil ve tema Uygulama bölümünde
+  await openSection(page, "h-app");
+  await expect(fold("h-app").locator('select[data-f="s.lang"]')).toBeVisible();
+  await expect(fold("h-app").locator('select[data-f="s.theme"]')).toBeVisible();
+
+  // "Giriş yap" şeridi Ayarlar'da eşitleme bölümüne götürür
+  await page.goto("/#/match");
+  await page.locator('#banner [data-a="nav"][data-v="settings"]').first().click();
+  await expect(page.locator("#sync-sec")).toBeInViewport();
   expect(errors).toEqual([]);
 });

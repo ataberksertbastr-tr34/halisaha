@@ -4,7 +4,7 @@
  * hiçbir şey yazmadan "Önce güncelle" der.
  */
 import { expect } from "@playwright/test";
-import { test, watchErrors } from "./helpers";
+import { openSection, test, watchErrors } from "./helpers";
 
 test("IndexedDB açılamazsa uyarılır, girilenler kaybolmaz: sonraki açılışta geri yüklenir", async ({ context }) => {
   // Adreste ?broken varsa IndexedDB her açılışta hata verir (iPhone'daki "Connection to Indexed Database server lost" gibi)
@@ -39,6 +39,7 @@ test("IndexedDB açılamazsa uyarılır, girilenler kaybolmaz: sonraki açılı�
   await expect(page.locator("#banner")).not.toContainText("Veriler asıl depoya yazılamıyor");
   // Önceki hâl kilitli sürüm olarak durur
   await page.goto("/#/settings");
+  await openSection(page, "h-bk");
   await page.locator('[data-a="versions"]').click();
   await expect(page.locator("#modal")).toContainText("Kurtarma öncesi");
   expect(errors.filter((e) => !e.includes("Indexed Database"))).toEqual([]);

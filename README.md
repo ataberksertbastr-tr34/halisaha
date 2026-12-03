@@ -216,6 +216,12 @@ Eşitleme açıksa veriler bulutta da durur; yine de arada bir yedek almak iyidi
   telefonun takvimine haftalık tekrarlı olarak eklenir (iPhone'da takvim
   dosyası, Android'de Google Takvim). Davet günü ve saati seçilir; uygulama
   kapalıyken de bildirim gelir.
+- **Ayarlar düzeni:** en sık değişenler (haftalık maç günleri, format, varsayılan
+  saha, ücret, IBAN) en üstte "Maç ve ödeme" bölümünde açık durur. Seyrek
+  kullanılanlar (oyuncu sayfası, takım kurma, takım adları ve renkleri, mesaj
+  şablonları, yedekleme, uygulama: dil, tema, sürüm) tek satırlık kapalı
+  bölümlerdir; dokununca açılır, son açık/kapalı hâli o cihazda hatırlanır.
+  Oyuncu listesi boşken (ilk kurulum) Yedekleme açık başlar.
 - **Katılım günlüğü (Kural 1.4–1.6, 15.3):** kimin ne zaman kadroya ya da
   yedeğe yazıldığı, çıktığı, yedekten girdiği ve geç iptal ettiği saatiyle
   kaydedilir (etkinlikten sonra 90 gün saklanır); "Günlüğü paylaş" ile gruba

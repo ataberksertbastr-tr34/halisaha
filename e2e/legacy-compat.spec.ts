@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { readFileSync } from "node:fs";
 import { buildLegacyBackup, FAKE_PLAYERS } from "./legacy-driver";
-import { importBackupText, test, watchErrors } from "./helpers";
+import { importBackupText, openSection, test, watchErrors } from "./helpers";
 
 const LEGACY_URL = pathToFileURL(resolve("legacy/index.html")).href;
 
@@ -69,6 +69,7 @@ test("v1 ve v2 yedek dosyaları 'Dosya seç' ile de yüklenir", async ({ page })
   const errors = watchErrors(page);
   for (const [file, players] of [["tests/fixtures/backup-v1.json", 10], ["tests/fixtures/backup-v2-legacy.json", 17]] as const) {
     await page.goto("/#/settings");
+    await openSection(page, "h-bk");
     await page.locator('[data-a="importOpen"]').click();
     await page.setInputFiles("#importFile", resolve(file));
     await expect(page.locator(".sheet")).toContainText(String(players) + " oyuncu");
@@ -78,6 +79,7 @@ test("v1 ve v2 yedek dosyaları 'Dosya seç' ile de yüklenir", async ({ page })
   }
   // v1: eski saha metni kayıtlı saha olarak görünür
   await page.goto("/#/settings");
+  await openSection(page, "h-bk");
   await page.locator('[data-a="importOpen"]').click();
   await page.locator("#mtext").fill(readFileSync(resolve("tests/fixtures/backup-v1.json"), "utf8"));
   await page.locator('[data-a="doImport"]').click();

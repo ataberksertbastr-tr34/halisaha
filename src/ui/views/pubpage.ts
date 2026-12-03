@@ -10,6 +10,7 @@ import { pubView, syncView } from "../../sync";
 import { stamp } from "../../domain/attlog";
 import { appUrl } from "./reminders";
 import { IC } from "../icons";
+import { foldSection } from "../fold";
 
 export function pubLink(id: string): string {
   return new URL("durum.html", appUrl()).href + "#" + id;
@@ -18,11 +19,12 @@ export function pubLink(id: string): string {
 export function pubSection(): string {
   const id = store.s.settings.pubId;
   const v = syncView();
-  let h = '<section class="section" id="pub-sec" aria-labelledby="h-pub"><h2 id="h-pub">' + esc(t("pubTitle")) + '</h2><p class="small muted tight">' + esc(t("pubIntro")) + "</p>";
+  const sec = (body: string) => foldSection({ key: "pub", hid: "h-pub", title: t("pubTitle"), body: '<p class="small muted tight">' + esc(t("pubIntro")) + "</p>" + body, attrs: ' id="pub-sec"' });
+  let h = "";
   if (!id) {
     h += '<p class="small muted">' + esc(t("pubWhat")) + "</p>";
-    if (!v.user) return h + '<p class="small warnline m0">' + esc(t("pubNeedSync")) + "</p></section>";
-    return h + '<button type="button" class="btn primary block" data-a="pubOn">' + IC.share + esc(t("pubOn")) + "</button></section>";
+    if (!v.user) return sec(h + '<p class="small warnline m0">' + esc(t("pubNeedSync")) + "</p>");
+    return sec(h + '<button type="button" class="btn primary block" data-a="pubOn">' + IC.share + esc(t("pubOn")) + "</button>");
   }
   const st = pubView();
   const link = pubLink(id);
@@ -33,7 +35,7 @@ export function pubSection(): string {
     '<a class="btn side" href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(t("pubView")) + "</a></div>";
   if (st.state === "rules" || st.state === "error") h += '<button type="button" class="btn block mt-s" data-a="pubRetry">' + esc(t("retry")) + "</button>";
   h += '<button type="button" class="btn danger block mt-s" data-a="pubOff" data-confirm="1">' + esc(t("pubOff")) + "</button>";
-  return h + "</section>";
+  return sec(h);
 }
 
 /** Yayın durumu değişince (eşitleme bildirimi) yalnızca bu bölüm yenilenir. */

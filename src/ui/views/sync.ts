@@ -149,7 +149,7 @@ function dismissed(): boolean {
 export function syncAlertBanner(): string {
   const v = syncView();
   if (!v.configured || route().name === "settings") return "";
-  const toSettings = '<button type="button" class="btn sm primary" data-a="nav" data-v="settings">';
+  const toSettings = '<button type="button" class="btn sm primary" data-a="nav" data-v="settings" data-id="sync">';
   if (v.lost) {
     return bannerHTML({
       icon: IC.alert,
@@ -182,6 +182,6 @@ export function syncInviteBanner(): string {
     text: esc(t(empty ? "syncBannerEmptyText" : "syncBannerDataText")),
     // Doğrudan Google penceresi açmak yerine Ayarlar'daki bölüme götürür: orada giriş modülü önceden yüklenir
     // (iPhone Safari gecikmeli pencereyi engeller) ve e-posta ile giriş seçeneği de görünür.
-    actions: '<button type="button" class="btn sm primary" data-a="nav" data-v="settings">' + esc(t("signIn")) + '</button><button type="button" class="btn sm ghost" data-a="syncDismiss">' + esc(t("later")) + "</button>",
+    actions: '<button type="button" class="btn sm primary" data-a="nav" data-v="settings" data-id="sync">' + esc(t("signIn")) + '</button><button type="button" class="btn sm ghost" data-a="syncDismiss">' + esc(t("later")) + "</button>",
   });
 }

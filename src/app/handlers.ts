@@ -272,9 +272,12 @@ registerActions({
   nav: (ds) => {
     go({ name: ds.v as RouteName, arg: ds.id }, true);
     ui.editId = null;
+    // Önce başa, sonra çiz: çizim hedefe (ör. kural etiketinin maddesine) kaydırır, başa dönüş onu ezmez
     const done = () => {
-      render();
       window.scrollTo(0, 0);
+      render();
+      // Ayarlar'da bir bölüme (ör. "Giriş yap" → eşitleme): yalnızca bu geçişte, sonraki çizimlerde değil
+      if (ds.v === "settings" && ds.id) document.getElementById(ds.id + "-sec")?.scrollIntoView({ block: "start" });
     };
     closeModal(false, done);
   },

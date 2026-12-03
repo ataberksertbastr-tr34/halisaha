@@ -43,9 +43,24 @@ export function watchErrors(page: Page): string[] {
   return errors;
 }
 
+/**
+ * Ayarlar'da katlanır bölümü açar; zaten açıksa dokunmaz. hid: başlığın kimliği (ör. "h-bk").
+ * Seyrek kullanılan bölümler kapalı başlar, son hâlleri cihazda hatırlanır.
+ */
+export async function openSection(page: Page, hid: string): Promise<void> {
+  const d = page.locator(`section[aria-labelledby="${hid}"] > details`);
+  if ((await d.getAttribute("open")) !== null) return;
+  await d.locator(":scope > summary").click();
+  await expect(d).toHaveAttribute("open", "");
+  // Hâl toggle olayında (bir sonraki görevde) yazılır; sonraki çizim bölümü kapatmasın
+  const key = (await d.getAttribute("data-keep"))!;
+  await expect.poll(() => page.evaluate((k) => JSON.parse(localStorage.getItem("halisaha.folds") || "{}")[k], key)).toBe(true);
+}
+
 /** Yeni uygulamada "Yedekten yükle" → yapıştır → Yükle → onay. */
 export async function importBackupText(page: Page, text: string): Promise<void> {
   await page.goto("/#/settings");
+  await openSection(page, "h-bk");
   await page.locator('[data-a="importOpen"]').click();
   await page.locator("#mtext").fill(text);
   await page.locator('[data-a="doImport"]').click();
