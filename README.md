@@ -240,6 +240,15 @@ Eşitleme açıksa veriler bulutta da durur; yine de arada bir yedek almak iyidi
 - **Disiplin kararı (Kural 9.3, 12.1):** ihlal kaydedilince ve disiplin
   kaydında **Kararı paylaş**: kişi, ihlal, kural maddesi ve kademeli yaptırım
   tek mesajda.
+- **Karar bekleyenler (Kural 1.6, 2.4, 9.3):** iş listesinin altında, sınırı
+  aşan oyuncular kendiliğinden önerilir: son 3 ayda 3 maçın payını geç ödeyen
+  (maçtan 2 gün sonrası ya da hâlâ ödenmemiş; Kural 2.4) ve grubun oynanmış son
+  5 etkinliğinde 2 kez habersiz gelmeyen (Kural 1.6, tekrarı 9.3 kademesinde).
+  **Kaydı aç** disiplin penceresini kişi, ihlal, son etkinlik ve gerekçe dolu
+  açar; yaptırımı pencere önerir, son söz organizatörün (Kural 12.1). Karar
+  yazılınca o güne kadarki olaylar yeniden sayılmaz. **Geç** öneriyi bir ay
+  gizler. Eşikler Ayarlar'dan değiştirilir ya da kapatılır; davet edilmeyen,
+  çıkarılan ve pasif oyuncu önerilmez.
 - **Takım dengesi (Kural 3.1–3.2):** Takımlar'da **Denge özeti**: iki takımın
   kişi sayısı, ortalama gücü, kalecileri, güç farkı ve geçen maçla tekrar oranı.
 - **Kadro görseli (Kural 1.3, 1.4):** Etkinlik sekmesinde **Kadro görseli**:

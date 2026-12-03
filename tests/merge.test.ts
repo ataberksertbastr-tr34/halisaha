@@ -1275,6 +1275,24 @@ describe("şema v6 alanları: katılım günlüğü", () => {
     expect([out.settings.fixedShare, out.settings.iban]).toEqual([320, "TR00 DENEME"]);
   });
 
+  it("karar bekleyenler: eşikler ve \"Geç\" ertelemeleri iki cihazda ayrı ayrı değişirse hepsi kalır", () => {
+    const b = base();
+    b.snooze = { "late:p0": "2026-10-01", "noshow:p3": "2026-11-01" };
+    const l = fork(b, TL), r = fork(b, TR);
+    l.settings.lateLimit = 4;
+    l.snooze["noshow:p1"] = "2026-11-10";
+    r.settings.noShowLimit = 0;
+    r.snooze = { "noshow:p3": "2026-11-01", "late:p2": "2026-11-12" }; // süresi geçen temizlendi
+    const out = merge3(b, l, r);
+    expect([out.settings.lateLimit, out.settings.noShowLimit]).toEqual([4, 0]);
+    expect(out.snooze).toEqual({ "noshow:p3": "2026-11-01", "noshow:p1": "2026-11-10", "late:p2": "2026-11-12" });
+    // Aynı öneri iki cihazda farklı günlere ertelenirse son değişiklik kazanır
+    const l2 = fork(out, TL), r2 = fork(out, TR);
+    l2.snooze["noshow:p1"] = "2026-11-20";
+    r2.snooze["noshow:p1"] = "2026-11-25";
+    expect(merge3(out, l2, r2).snooze["noshow:p1"]).toBe("2026-11-25");
+  });
+
   it("iki cihazın ayrı ayrı öğrendiği banka adları birleşir; silinen ad geri gelmez", () => {
     const b = base();
     b.players[0].bank = ["ESKI GONDEREN"];

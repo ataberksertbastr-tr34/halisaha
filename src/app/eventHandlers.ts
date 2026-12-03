@@ -16,7 +16,7 @@ import { agreeValue, isFootball, L } from "../domain/kinds";
 import { newCar, seatsLeft } from "../domain/cars";
 import { addPoint, newGame, other, replay, resultGame, scoreLine as scoreLineOf, undoPoint, winnerOf, type Side } from "../domain/scoring";
 import { drawTables, drawTeams, partners, queueResult, startQueue, syncQueue, tableGame } from "../domain/draw";
-import { addInfraction, decisionText, removeInfraction, suggest, violation } from "../domain/discipline";
+import { addInfraction, decisionText, pendingDecisions, pendingText, removeInfraction, snoozePending, suggest, violation } from "../domain/discipline";
 import { openShareSheet } from "../ui/views/templates";
 import { newExtra, toggleExtraPaid } from "../domain/ledger";
 import { billOf } from "../domain/money";
@@ -380,6 +380,15 @@ registerActions({
     });
   },
   discNew: (ds) => openDiscDialog(ds.id || "", ds.mid || ""),
+  /* Karar bekleyenler: ihlal, son etkinlik ve gerekçe dolu kayıt penceresi (yaptırımı pencere önerir) */
+  pendOpen: (ds) => {
+    const x = pendingDecisions(store.s, today()).find((p) => p.key === ds.id);
+    if (!x) return render();
+    openDiscDialog(x.pid, x.mid || "", x.type, pendingText(x));
+  },
+  pendSkip: (ds) => {
+    if (ds.id) mutate(t("pendSkipped"), () => snoozePending(store.s, ds.id!, today()));
+  },
   discSave: () => {
     const S = store.s;
     const d = discDraft();

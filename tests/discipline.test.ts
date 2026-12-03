@@ -2,7 +2,9 @@
  * Disiplin (Bölüm 9, Ek tablosu) ve ek borçlar (Kural 15.4, 10.5). İsimler uydurmadır.
  */
 import { describe, expect, it } from "vitest";
-import { addInfraction, benchMatch, joinBlock, removeInfraction, retireMatch, statusOf, suggest } from "../src/domain/discipline";
+import { addInfraction, benchMatch, joinBlock, pendingDecisions, pendingRules, pendingText, removeInfraction, retireMatch, snoozePending, statusOf, suggest } from "../src/domain/discipline";
+import { setLang } from "../src/i18n";
+import type { Payment, State } from "../src/domain/types";
 import { payersOf } from "../src/domain/money";
 import { ensureUpcoming } from "../src/domain/schedule";
 import { player } from "./helpers/factory";
@@ -217,5 +219,115 @@ describe("disiplin kararı mesajı", () => {
     expect(decisionText(s, r.id).split("\n")[0]).toBe("⚖️ Disciplinary decision – 06.10.2026");
     expect(decisionText(s, r.id)).toContain("Event: Tue 06.10 21:00");
     setLang("tr");
+  });
+});
+
+describe("karar bekleyenler: tekrarlanan ihlal önerisi (Kural 1.6, 2.4, 9.3)", () => {
+  const NOW = "2026-11-20";
+  /** Dört oynanmış maç (kişi başı 300 ₺): Berk üçünü geç öder, Cem birini geç öder ve birini hiç ödemez. */
+  function lateState(): State {
+    setLang("tr");
+    const ps = [player("a", "Ali Deneme"), player("b", "Berk Deneme"), player("c", "Cem Deneme"), player("d", "Can Pasif", 3, "", { active: false })];
+    const played = (id: string, date: string) => match(id, { date, price: 1200, status: "played", bill: { payers: ["a", "b", "c", "d"], share: 300 } });
+    const s = state(ps, [played("n0", "2026-07-07"), played("n1", "2026-10-01"), played("n2", "2026-10-15"), played("n3", "2026-11-03"), played("n4", "2026-11-10")]);
+    const pay = (pid: string, mid: string, at: string) => s.payments.push({ id: pid + mid, pid, amount: 300, at, mid } as Payment);
+    for (const m of ["n0", "n1", "n2", "n3", "n4"]) pay("a", m, s.matches.find((x) => x.id === m)!.date);
+    pay("b", "n0", "2026-07-20"); // 3 aydan eski: sayılmaz
+    pay("b", "n1", "2026-10-06");
+    pay("b", "n2", "2026-10-20");
+    pay("b", "n3", "2026-11-09");
+    pay("b", "n4", "2026-11-11"); // ertesi gün: geç sayılmaz (2 gün tolerans)
+    pay("c", "n1", "2026-10-01");
+    pay("c", "n2", "2026-10-25");
+    pay("c", "n3", "2026-11-03");
+    for (const m of ["n1", "n2", "n3", "n4"]) pay("d", m, "2026-11-19"); // pasif: önerilmez
+    return s;
+  }
+
+  it("son 3 ayda eşik kadar geç ödeyen önerilir; hâlâ açık olanlar da geç sayılır; pasif önerilmez", () => {
+    const s = lateState();
+    const p = pendingDecisions(s, NOW);
+    expect(p.map((x) => [x.key, x.type, x.n, x.open])).toEqual([["late:b", "chronic", 3, 0]]);
+    expect(pendingText(p[0])).toBe("Son 3 ayda 3 maçın payını geç ödedi");
+    expect(pendingRules(p[0])).toEqual(["2.4"]);
+    s.settings.lateLimit = 2;
+    const two = pendingDecisions(s, NOW);
+    expect(two.map((x) => [x.key, x.n, x.open])).toEqual([["late:b", 3, 0], ["late:c", 2, 1]]);
+    expect(pendingText(two[1])).toBe("Son 3 ayda 2 maçın payını geç ödedi (1 maçın payı hâlâ açık)");
+    s.settings.lateLimit = 0;
+    expect(pendingDecisions(s, NOW)).toEqual([]);
+    setLang("en");
+    expect(pendingText(two[1])).toBe("Paid late for 2 matches in the last 3 months (1 still unpaid)");
+    setLang("tr");
+  });
+
+  it("karar yazılınca o güne kadarki geç ödemeler yeniden sayılmaz; davet edilmeyen önerilmez", () => {
+    const s = lateState();
+    expect(suggest(s, "b", "chronic")).toEqual({ sanction: "ban", rule: "2.4" });
+    // Organizatör bu kez uyarıyla yetinir (Kural 12.1)
+    const r = addInfraction(s, { pid: "b", type: "chronic", at: NOW, sanction: "warn", rule: "2.4" }, NOW);
+    expect(pendingDecisions(s, NOW)).toEqual([]);
+    // Sonraki maçı da ödemezse yeniden sayılır
+    s.matches.push(match("n5", { date: "2026-12-01", price: 1200, status: "played", bill: { payers: ["a", "b", "c", "d"], share: 300 } }));
+    s.settings.lateLimit = 1;
+    expect(pendingDecisions(s, "2026-12-10").filter((x) => x.pid === "b").map((x) => [x.n, x.open])).toEqual([[1, 1]]);
+    // Kayıt silinirse (affedilirse) eski geç ödemeler yeniden sayılır; davet edilmeyen hiç önerilmez
+    removeInfraction(s, r.id);
+    expect(pendingDecisions(s, "2026-12-10").find((x) => x.pid === "b")!.n).toBe(4);
+    addInfraction(s, { pid: "b", type: "chronic", at: "2026-12-10", sanction: "ban", rule: "2.4" }, "2026-12-10");
+    s.matches.push(match("n6", { date: "2026-12-11", price: 1200, status: "played", bill: { payers: ["b"], share: 300 } }));
+    expect(pendingDecisions(s, "2026-12-20").filter((x) => x.pid === "b")).toEqual([]);
+  });
+
+  /** Grubun altı oynanmış etkinliği (son beşi sayılır), bir iptal ve bir açık maç. */
+  function noShowState(): State {
+    setLang("tr");
+    const ps = [player("d", "Deniz Deneme"), player("e", "Ege Deneme"), player("f", "Fatih Deneme")];
+    const dates = ["2026-10-06", "2026-10-08", "2026-10-13", "2026-10-15", "2026-10-20", "2026-10-22"];
+    const ms = dates.map((date, i) => allIn(match("w" + (i + 1), { date, status: "played", price: 0 }), ["d", "e", "f"]));
+    ms.push(allIn(match("x1", { date: "2026-10-27", status: "cancelled", price: 0, noshow: { f: true } }), ["f"]));
+    ms.push(allIn(match("o1", { date: "2026-10-29", price: 0, noshow: { f: true } }), ["f"]));
+    const s = state(ps, ms, { lateLimit: 0 });
+    s.matches.find((m) => m.id === "w1")!.noshow = { d: true }; // pencerenin dışında
+    s.matches.find((m) => m.id === "w4")!.noshow = { e: true, f: true };
+    s.matches.find((m) => m.id === "w6")!.noshow = { d: true, e: true };
+    return s;
+  }
+
+  it("grubun oynanmış son 5 etkinliğinde eşik kadar habersiz gelmeyen önerilir; iptal ve açık maç sayılmaz", () => {
+    const s = noShowState();
+    const p = pendingDecisions(s, "2026-10-28");
+    expect(p.map((x) => [x.key, x.type, x.n, x.mid])).toEqual([["noshow:e", "noshow", 2, "w6"]]);
+    expect(pendingText(p[0])).toBe("Son 5 maçta 2 kez habersiz gelmedi");
+    expect(pendingRules(p[0])).toEqual(["1.6", "9.3"]);
+    // Habersiz gelmemenin tekrarı 9.3 kademesine girer: önce uyarı
+    expect(suggest(s, "e", "noshow")).toEqual({ sanction: "warn", step: 1, rule: "1.6" });
+    s.settings.noShowLimit = 3;
+    expect(pendingDecisions(s, "2026-10-28")).toEqual([]);
+    s.settings.noShowLimit = 1;
+    expect(pendingDecisions(s, "2026-10-28").map((x) => x.key)).toEqual(["noshow:d", "noshow:e", "noshow:f"]);
+  });
+
+  it("kayıt penceresinde seçilen son etkinlik gününe karar yazılınca öneri kalkar; sonraki ihlal yeniden sayılır", () => {
+    const s = noShowState();
+    addInfraction(s, { pid: "e", type: "noshow", at: "2026-10-22", sanction: "warn", step: 1, rule: "1.6", mid: "w6" }, "2026-10-28");
+    expect(pendingDecisions(s, "2026-10-28")).toEqual([]);
+    const next = allIn(match("w7", { date: "2026-11-03", status: "played", price: 0, noshow: { e: true } }), ["e"]);
+    const after = allIn(match("w8", { date: "2026-11-05", status: "played", price: 0, noshow: { e: true } }), ["e"]);
+    s.matches.push(next, after);
+    expect(pendingDecisions(s, "2026-11-06").map((x) => [x.key, x.n, x.mid])).toEqual([["noshow:e", 2, "w8"]]);
+    expect(suggest(s, "e", "noshow")).toEqual({ sanction: "bench", step: 2, rule: "1.6" });
+  });
+
+  it("Geç: öneri bir ay görünmez, sonra yeniden çıkar; süresi geçen ertelemeler temizlenir", () => {
+    const s = noShowState();
+    s.snooze = { "late:eski": "2026-10-01", "noshow:d": "2026-11-15" };
+    snoozePending(s, "noshow:e", "2026-10-28");
+    expect(s.snooze).toEqual({ "noshow:d": "2026-11-15", "noshow:e": "2026-11-27" });
+    expect(pendingDecisions(s, "2026-10-28")).toEqual([]);
+    expect(pendingDecisions(s, "2026-11-26")).toEqual([]);
+    expect(pendingDecisions(s, "2026-11-27").map((x) => x.key)).toEqual(["noshow:e"]);
+    // Erteleme yalnız o öneriyi gizler: aynı kişinin geç ödeme önerisi ayrı
+    expect(s.snooze["late:e"]).toBeUndefined();
   });
 });

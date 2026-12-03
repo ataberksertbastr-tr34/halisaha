@@ -55,13 +55,40 @@ describe("v7 → v8: sabit kişi başı ücret", () => {
   it("eski veride sabit ücret yok (0): saha ücreti bölünür; geçerli değer korunur, geçersiz 0 olur", () => {
     const v7 = { v: 7, settings: { price: 3840 }, players: [], matches: [] };
     const s = migrate(v7);
-    expect(SCHEMA_VERSION).toBe(8);
-    expect(s.v).toBe(8);
+    expect(s.v).toBe(SCHEMA_VERSION);
     expect(s.settings.fixedShare).toBe(0);
     expect(s.settings.price).toBe(3840);
     expect(migrate({ ...v7, v: 8, settings: { fixedShare: 320 } }).settings.fixedShare).toBe(320);
     expect(migrate({ ...v7, v: 8, settings: { fixedShare: -5 } }).settings.fixedShare).toBe(0);
     expect(migrate({ ...v7, v: 8, settings: { fixedShare: "abc" } }).settings.fixedShare).toBe(0);
+  });
+});
+
+describe("v8 → v9: karar bekleyenler (tekrarlanan ihlal önerisi)", () => {
+  it("eski veride varsayılan eşikler (3 geç ödeme, 2 habersiz gelmeme) ve boş erteleme; diğer ayarlar korunur", () => {
+    const v8 = { v: 8, settings: { price: 3840, fixedShare: 320, debtBlock: false }, players: [], matches: [] };
+    const s = migrate(v8);
+    expect(SCHEMA_VERSION).toBe(9);
+    expect(s.v).toBe(9);
+    expect([s.settings.lateLimit, s.settings.noShowLimit]).toEqual([3, 2]);
+    expect([s.settings.price, s.settings.fixedShare, s.settings.debtBlock]).toEqual([3840, 320, false]);
+    expect(s.snooze).toEqual({});
+  });
+
+  it("geçerli eşik ve ertelemeler korunur, geçersizler düzelir; yedekten geri yüklemede kaybolmaz", () => {
+    const raw = {
+      v: 9, players: [], matches: [],
+      settings: { lateLimit: 0, noShowLimit: "4" },
+      snooze: { "late:p1": "2026-12-01", "noshow:p2": "2026-11-20", "noshow:p3": "yarın", "baska:p4": "2026-12-01", "late:": "2026-12-01", "late:p5": 7 },
+    };
+    const s = migrate(raw);
+    expect([s.settings.lateLimit, s.settings.noShowLimit]).toEqual([0, 4]);
+    expect(s.snooze).toEqual({ "late:p1": "2026-12-01", "noshow:p2": "2026-11-20" });
+    expect(migrate({ ...raw, settings: { lateLimit: -2, noShowLimit: 99 } }).settings).toMatchObject({ lateLimit: 0, noShowLimit: 5 });
+    expect(migrate({ ...raw, settings: { lateLimit: "abc", noShowLimit: null } }).settings).toMatchObject({ lateLimit: 3, noShowLimit: 2 });
+    expect(migrate({ ...raw, snooze: ["late:p1"] }).snooze).toEqual({});
+    const back = parseBackup(JSON.stringify(s));
+    expect([back.settings.lateLimit, back.settings.noShowLimit, back.snooze]).toEqual([0, 4, { "late:p1": "2026-12-01", "noshow:p2": "2026-11-20" }]);
   });
 });
 

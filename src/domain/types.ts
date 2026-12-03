@@ -77,6 +77,13 @@ export interface Settings {
    * gelirse gelsin herkes bu ücreti öder; fazla ya da eksik kasaya yazılır.
    */
   fixedShare: number;
+  /**
+   * Karar bekleyenler (Kural 2.4): son 3 ayda bu kadar maçın payını geç ödeyen ya da hâlâ ödemeyen
+   * oyuncu iş listesinde önerilir. 0: kapalı. Kural kitabında sayı yok; organizatör belirler.
+   */
+  lateLimit: number;
+  /** Karar bekleyenler (Kural 1.6, 9.3): son 5 etkinlikte bu kadar kez habersiz gelmeyen önerilir. 0: kapalı. */
+  noShowLimit: number;
 }
 
 export interface Field {
@@ -393,4 +400,9 @@ export interface State {
   charges: ExtraCharge[];
   /** Disiplin kayıtları */
   discipline: Infraction[];
+  /**
+   * Karar bekleyenlerde "Geç" denen öneriler: anahtar ("late:<oyuncu>", "noshow:<oyuncu>") →
+   * yeniden görüneceği gün (YYYY-AA-GG). Cihazlar arasında anahtar anahtar birleşir.
+   */
+  snooze: Record<string, string>;
 }

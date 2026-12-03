@@ -13,10 +13,10 @@ import type { Infraction, Kind, Match, Sanction, State } from "./types";
 import type { Txt } from "./kinds";
 import { L, eventTitle, isFootball, kindDef } from "./kinds";
 import { getMatch, getP, lineup, openMatches, setAtt } from "./lineup";
-import { newExtra } from "./ledger";
-import { uid } from "./text";
+import { newExtra, payHistory, payPre } from "./ledger";
+import { trSort, uid } from "./text";
 import { DAYS_SHORT, lang, money, t } from "../i18n";
-import { ddmm, weekday } from "./dates";
+import { addDays, ddmm, weekday } from "./dates";
 
 export type Mode = "step" | "fixed" | "repeat";
 
@@ -42,6 +42,7 @@ export const VIOLATIONS: Violation[] = [
   { key: "swear", rule: "9.2", mode: "step", tr: "Küfür ve hakaret", en: "Swearing and insults" },
   { key: "dispute", rule: "8.2", mode: "step", tr: "Kararlara itiraz, oyunu durdurma", en: "Arguing calls, stopping play" },
   { key: "timewaste", rule: "8.4", mode: "step", tr: "Zaman geçirme", en: "Time-wasting" },
+  { key: "noshow", rule: "1.6", mode: "step", tr: "Habersiz gelmemeyi tekrarlama", en: "Repeated no-shows" },
   { key: "late", rule: "1.7", mode: "step", tr: "Geç kalma", en: "Arriving late" },
   { key: "guest", rule: "1.8", mode: "step", tr: "Getirdiği misafirin ihlali", en: "Their guest's misconduct" },
   { key: "chronic", rule: "2.4", mode: "fixed", sanction: "ban", tr: "Ödemeyi sürekli geciktirme", en: "Repeatedly paying late" },
@@ -340,4 +341,85 @@ export function decisionText(s: State, id: string): string {
   }
   lines.push("", t("decFooter"));
   return lines.join("\n");
+}
+
+/* ---------- karar bekleyenler: tekrarlanan ihlal önerisi (Kural 1.6, 2.4, 9.3) ---------- */
+
+/** Geç ödemeler son kaç günde sayılır (3 ay). */
+export const LATE_DAYS = 90;
+/** Habersiz gelmeme grubun oynanmış son kaç etkinliğinde sayılır. */
+export const NOSHOW_LAST = 5;
+/** "Geç" öneriyi kaç gün gizler (bir ay). */
+export const SNOOZE_DAYS = 30;
+
+export interface Pending {
+  /** "late:<oyuncu>" ya da "noshow:<oyuncu>": "Geç" bu anahtarla gizler */
+  key: string;
+  pid: string;
+  /** Açılacak kaydın ihlali: chronic (Kural 2.4) ya da noshow (Kural 1.6, kademe 9.3) */
+  type: "chronic" | "noshow";
+  /** Sayılan geç ödeme ya da habersiz gelmeme */
+  n: number;
+  /** Geç ödemelerden hâlâ kapanmamış olanlar */
+  open: number;
+  /** Habersiz gelmediği en son etkinlik (kayıt penceresinde seçili gelir) */
+  mid?: string;
+}
+
+/** Bu kişinin bu türdeki en son kararının günü: o güne kadarki olaylar yeniden sayılmaz. */
+function decidedAt(s: State, pid: string, type: string): string {
+  let at = "";
+  for (const r of s.discipline) if (r.pid === pid && r.type === type && r.at > at) at = r.at;
+  return at;
+}
+
+/**
+ * Karar bekleyenler: Ayarlar'daki eşiği geçen oyuncular. Yönetmelikte sayı yok ("ödemeyi
+ * sürekli geciktiren", "tekrarında"); eşiği organizatör belirler, kararı da o verir (Kural 12.1).
+ *  - Geç ödeme (2.4): son 3 aydaki oynanmış maçlardan payı maç gününden 2 günden sonra
+ *    ödenen ya da hâlâ ödenmeyenler (oyuncu kartındaki ödeme düzeniyle aynı hesap).
+ *  - Habersiz gelmeme (1.6 → 9.3): grubun oynanmış son 5 etkinliğinde işaretlenenler.
+ * Aynı türde karar yazılınca (kayıt günü dahil) önceki olaylar sayılmaz; davet edilmeyen,
+ * çıkarılan ve pasif oyuncu önerilmez; "Geç" denen öneri bir ay görünmez. Ada göre sıralı.
+ */
+export function pendingDecisions(s: State, today: string): Pending[] {
+  const { lateLimit, noShowLimit } = s.settings;
+  if (!(lateLimit > 0) && !(noShowLimit > 0)) return [];
+  const snooze = s.snooze || {};
+  const hidden = (key: string) => !!snooze[key] && today < snooze[key];
+  const recent = s.matches
+    .filter((m) => m.status === "played" && m.date <= today)
+    .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))
+    .slice(0, NOSHOW_LAST);
+  const pre = lateLimit > 0 ? payPre(s) : undefined;
+  const out: Pending[] = [];
+  for (const p of s.players.filter((x) => x.active).sort(trSort)) {
+    if (statusOf(s, p.id).banned) continue;
+    if (lateLimit > 0 && !hidden("late:" + p.id)) {
+      const since = decidedAt(s, p.id, "chronic");
+      const late = payHistory(s, p.id, today, LATE_DAYS, 2, pre).filter((r) => r.late && r.date > since);
+      if (late.length >= lateLimit) out.push({ key: "late:" + p.id, pid: p.id, type: "chronic", n: late.length, open: late.filter((r) => !r.paidAt).length });
+    }
+    if (noShowLimit > 0 && !hidden("noshow:" + p.id)) {
+      const since = decidedAt(s, p.id, "noshow");
+      const hits = recent.filter((m) => m.noshow[p.id] && m.date > since);
+      if (hits.length >= noShowLimit) out.push({ key: "noshow:" + p.id, pid: p.id, type: "noshow", n: hits.length, open: 0, mid: hits[0].id });
+    }
+  }
+  return out;
+}
+
+/** Önerinin gerekçesi: "Son 3 ayda 3 maçın payını geç ödedi (1'i hâlâ açık)". */
+export function pendingText(x: Pending): string {
+  if (x.type === "noshow") return t("pendNoShow", { n: x.n, k: NOSHOW_LAST });
+  return t("pendLate", { n: x.n }) + (x.open ? " " + t("pendOpen", { n: x.open }) : "");
+}
+
+/** Önerinin kural maddeleri (geç ödeme 2.4; habersiz gelmeme 1.6 ve kademe 9.3). */
+export const pendingRules = (x: Pending): string[] => (x.type === "noshow" ? ["1.6", "9.3"] : ["2.4"]);
+
+/** "Geç": öneri bir ay görünmez; süresi geçmiş ertelemeler de temizlenir. */
+export function snoozePending(s: State, key: string, today: string): void {
+  const keep = Object.entries(s.snooze || {}).filter(([k, until]) => k !== key && until > today);
+  s.snooze = Object.fromEntries([...keep, [key, addDays(today, SNOOZE_DAYS)]]);
 }

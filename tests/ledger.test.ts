@@ -1,6 +1,10 @@
 /** Hesap defteri: kısmi ödeme, FIFO dağıtım, avans, dondurulmuş pay, aylık özet ve kasa. */
 import { describe, expect, it } from "vitest";
-import { accounts, cashAt, chargeOf, debts, markPaid, monthSummary, newPayment, payHistory, settleAll, settleId, unmarkPaid } from "../src/domain/ledger";
+import { accounts, cashAt, chargeOf, debts, markPaid, monthSummary, newPayment, payHistory, payPre, settleAll, settleId, unmarkPaid } from "../src/domain/ledger";
+import type { PayRecord } from "../src/domain/ledger";
+import type { State } from "../src/domain/types";
+import { addDays } from "../src/domain/dates";
+import { seeded } from "./helpers/rng";
 import { billOf, freezeBill } from "../src/domain/money";
 import { allIn, match, roster, state } from "./helpers/factory";
 
@@ -213,5 +217,73 @@ describe("ödeme düzeni (Kural 2.4: ödemeyi sürekli geciktiren)", () => {
     s.charges.push({ id: "x1", pid: "p0", amount: 80, at: "2026-10-02", note: "Zarar" });
     s.payments.push(newPayment("p0", 80, "2026-10-02", undefined, undefined, "x1"));
     expect(late(s)).toEqual([["m1", null, true], ["m2", null, true]]);
+  });
+
+  /** Hızlandırmadan önceki dağıtımın birebir kopyası (havuz her ödemede iki filtreyle kurulurdu). */
+  function reference(s: State, pid: string, today: string, days = 90, grace = 2): PayRecord[] {
+    type Due = { mid: string; date: string; left: number; paidAt: string | null; played: boolean };
+    const r2 = (n: number) => Math.round(n * 100) / 100, EPS = 0.005;
+    const diff = (a: string, b: string) => Math.round((Date.parse(a + "T12:00:00Z") - Date.parse(b + "T12:00:00Z")) / 86400000);
+    const dues: Due[] = [];
+    for (const m of s.matches) {
+      const { payers, share } = billOf(s, m);
+      if (share > 0 && payers.includes(pid)) dues.push({ mid: m.id, date: m.date, left: share, paidAt: null, played: m.status === "played" });
+    }
+    dues.sort((a, b) => a.date.localeCompare(b.date) || a.mid.localeCompare(b.mid));
+    const extra = new Map(s.charges.filter((c) => c.pid === pid).map((c) => [c.id, c.amount]));
+    const pays = s.payments.filter((p) => p.pid === pid).slice().sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
+    let pool = 0;
+    const pay = (d: Due, amt: number, at: string): number => {
+      const take = Math.min(d.left, amt);
+      d.left = r2(d.left - take);
+      if (d.left <= EPS && !d.paidAt) d.paidAt = at;
+      return r2(amt - take);
+    };
+    for (const p of pays) {
+      let amt = p.amount;
+      if (p.cid && extra.has(p.cid)) {
+        const need = extra.get(p.cid)!;
+        const take = Math.min(need, amt);
+        extra.set(p.cid, r2(need - take));
+        amt = r2(amt - take);
+      } else if (p.mid) {
+        const d = dues.find((x) => x.mid === p.mid);
+        if (d) amt = pay(d, amt, p.at);
+      }
+      pool = r2(pool + amt);
+      for (const d of [...dues.filter((x) => x.date <= p.at), ...dues.filter((x) => x.date > p.at)]) {
+        if (pool <= EPS) break;
+        if (d.left > EPS) pool = pay(d, pool, p.at < d.date ? d.date : p.at);
+      }
+    }
+    return dues.filter((d) => d.played && diff(today, d.date) <= days).map((d) => ({ mid: d.mid, date: d.date, paidAt: d.paidAt, late: d.paidAt ? diff(d.paidAt, d.date) > grace : diff(today, d.date) > grace }));
+  }
+
+  it("hızlandırılmış dağıtım eskisiyle birebir aynı: rastgele kısmi, fazla, avans, maça ve ek borca yazılan ödemeler", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const r = seeded(seed);
+      const ps = roster(5);
+      const ms = Array.from({ length: 24 }, (_, i) => {
+        const date = addDays("2026-06-02", i * 4 + Math.floor(r() * 3));
+        const m = allIn(match("m" + i, { date, price: 500, format: 2, status: r() < 0.1 ? "cancelled" : date < "2026-09-01" ? "played" : "open" }), ps.map((p) => p.id));
+        return m;
+      });
+      const s = state(ps, ms, { round: r() < 0.5, gkFree: false });
+      ms.filter((m) => m.status === "played" && r() < 0.7).forEach((m) => freezeBill(s, m));
+      s.charges.push({ id: "c1", pid: "p0", amount: 120, at: "2026-07-01", note: "" });
+      for (let k = 0; k < 90; k++) {
+        const pid = "p" + Math.floor(r() * 5);
+        const at = addDays("2026-05-25", Math.floor(r() * 110));
+        const amount = [50, 100, 125, 150, 250, 400][Math.floor(r() * 6)];
+        const x = r();
+        s.payments.push(newPayment(pid, amount, at, x < 0.45 ? ms[Math.floor(r() * ms.length)].id : undefined, undefined, x > 0.93 && pid === "p0" ? "c1" : undefined));
+      }
+      const pre = payPre(s);
+      for (const p of ps) {
+        const want = reference(s, p.id, "2026-09-05");
+        expect(payHistory(s, p.id, "2026-09-05"), "tohum " + seed).toEqual(want);
+        expect(payHistory(s, p.id, "2026-09-05", 90, 2, pre), "tohum " + seed + " (hazır)").toEqual(want);
+      }
+    }
   });
 });

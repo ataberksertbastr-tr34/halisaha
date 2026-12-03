@@ -198,6 +198,23 @@ function v7to8(s: Raw): Raw {
   return s;
 }
 
+/**
+ * v8 → v9 (karar bekleyenler: tekrarlanan ihlal önerisi):
+ *  - Ayarlara iki eşik eklendi: son 3 ayda 3 geç ödeme (Kural 2.4), son 5 etkinlikte 2 kez
+ *    habersiz gelmeme (Kural 1.6, 9.3). Eski veride varsayılanlar.
+ *  - "Geç" denen öneriler için boş "snooze" kaydı.
+ *  - Sürüm, eski uygulamanın yeni ayarları ve ertelemeleri bilmeden eşitlemesini önlemek için
+ *    artar: v8 uygulaması v9 veriyi görünce hiçbir şeyi değiştirmeden "Önce güncelle" der.
+ */
+function v8to9(s: Raw): Raw {
+  if (isObj(s.settings)) {
+    if (s.settings.lateLimit == null) s.settings.lateLimit = 3;
+    if (s.settings.noShowLimit == null) s.settings.noShowLimit = 2;
+  }
+  if (!isObj(s.snooze)) s.snooze = {};
+  return s;
+}
+
 /** Sürüm N'den N+1'e geçiş adımları (v1→v2 yukarıdaki legacyV1toV2'dir). */
 const STEPS: Record<number, (s: Raw) => Raw> = {
   2: v2to3,
@@ -206,6 +223,7 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   5: v5to6,
   6: v6to7,
   7: v7to8,
+  8: v8to9,
 };
 
 function detectVersion(s: Raw): number {
@@ -263,6 +281,9 @@ export function normalize(s: Raw): State {
   st.remindAt = /^([01]\d|2[0-3]):[0-5]\d$/.test(str(st.remindAt)) ? str(st.remindAt) : d.settings.remindAt;
   st.pubId = /^[a-z0-9]{20,40}$/.test(str(st.pubId)) ? str(st.pubId) : "";
   st.fixedShare = Math.max(0, Math.round(num(st.fixedShare, 0) * 100) / 100);
+  const limit = (x: unknown, def: number, max: number) => (x == null || x === "" ? def : Math.min(max, Math.max(0, Math.round(num(x, def)))));
+  st.lateLimit = limit(st.lateLimit, d.settings.lateLimit, 9);
+  st.noShowLimit = limit(st.noShowLimit, d.settings.noShowLimit, 5);
 
   s.fields = arr(s.fields).filter(isObj).map((f: Raw): Field => ({
     ...f, id: str(f.id) || uid(), name: str(f.name), address: str(f.address), link: str(f.link), phone: str(f.phone),
@@ -404,6 +425,7 @@ export function normalize(s: Raw): State {
   }));
   s.pairRules = arr(s.pairRules).filter(isObj).map((r: Raw): PairRule => ({ ...r, id: str(r.id) || uid(), a: str(r.a), b: str(r.b), together: !!r.together })).filter((r: PairRule) => r.a && r.b && r.a !== r.b);
   s.skipped = arr(s.skipped).map(str);
+  s.snooze = isObj(s.snooze) ? Object.fromEntries(Object.entries(s.snooze).filter(([k, v]) => k !== "__proto__" && /^(late|noshow):./.test(k) && /^\d{4}-\d{2}-\d{2}$/.test(str(v)))) : {};
   s.v = SCHEMA_VERSION;
   s.updatedAt = num(s.updatedAt);
   return s as State;

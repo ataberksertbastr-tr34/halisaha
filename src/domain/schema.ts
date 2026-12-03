@@ -2,7 +2,7 @@ import type { Kind, Match, State, Settings } from "./types";
 import { uid } from "./text";
 
 /** Güncel veri şeması sürümü. Değiştiğinde migrate.ts'e adım + test eklenmeli. */
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 export function defaultSettings(): Settings {
   return {
@@ -12,13 +12,14 @@ export function defaultSettings(): Settings {
     templates: {}, autoSchedule: true, avoidRepeat: true, perf: true, reserveDays: 2,
     teamA: { name: "", color: "" }, teamB: { name: "", color: "" },
     debtBlock: true, noShowPenalty: true, inviteDays: 3, remindAt: "12:00", pubId: "", fixedShare: 0,
+    lateLimit: 3, noShowLimit: 2,
   };
 }
 
 export function defaults(): State {
   return {
     v: SCHEMA_VERSION, updatedAt: 0, settings: defaultSettings(), fields: [], players: [], matches: [],
-    payments: [], expenses: [], pairRules: [], skipped: [], charges: [], discipline: [],
+    payments: [], expenses: [], pairRules: [], skipped: [], charges: [], discipline: [], snooze: {},
   };
 }
 
