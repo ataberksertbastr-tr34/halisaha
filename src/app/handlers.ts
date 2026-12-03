@@ -272,9 +272,10 @@ registerActions({
   nav: (ds) => {
     go({ name: ds.v as RouteName, arg: ds.id }, true);
     ui.editId = null;
+    // Önce başa, sonra çiz: çizim hedefe (ör. kural etiketinin maddesine) kaydırır, başa dönüş onu ezmez
     const done = () => {
-      render();
       window.scrollTo(0, 0);
+      render();
     };
     closeModal(false, done);
   },

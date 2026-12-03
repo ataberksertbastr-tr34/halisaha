@@ -241,6 +241,11 @@ test("kural kitabı değişince değişen maddeler tek mesajda duyurulur, duyuru
   await expect(banner.locator(".rgone")).toHaveText("Kaldırılan madde 99.1");
   await noHorizontalScroll(page);
   expect(await deadZones(page, "kural şeridi")).toEqual([]);
+  // Etiket maddeye götürür ve sayfayı ona kaydırır
+  await banner.locator('.rchip[data-id="14.1"]').click();
+  await expect(page).toHaveURL(/#\/rules\/14\.1$/);
+  await expect(page.locator("#rule-14\\.1")).toHaveClass(/focus/);
+  await expect(page.locator("#rule-14\\.1")).toBeInViewport();
   // Daha sayfasında da
   await page.goto("/#/more");
   await expect(banner).toBeVisible();
