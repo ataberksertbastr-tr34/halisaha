@@ -26,6 +26,7 @@ import { openGamePicker, openNewEvent } from "../ui/views/newEvent";
 import { findGame, openScoreboard, refreshScoreboard } from "../ui/views/scoreboard";
 import { discDraft, guestHost, openDiscDialog, refreshDiscDialog } from "../ui/views/discipline";
 import { annSet, annToggle, ruleChangeText } from "../ui/views/announce";
+import { markRulesSeen, ruleNews, ruleNewsMessage } from "../ui/views/ruleNews";
 import { closeModal } from "../ui/modal";
 import { shareText } from "../ui/share";
 import { copyText } from "../ui/clipboard";
@@ -87,6 +88,14 @@ function openDecision(id: string): void {
 }
 
 let gpFirst: Side = "a";
+
+/** Duyuru paylaşıldı ya da kopyalandı: kural kitabı değişiklikleriyse kart kalkar. */
+function announced(k: string | undefined): void {
+  if (k !== "ruleNews") return;
+  markRulesSeen();
+  toast(t("ruleNewsDone"));
+  render();
+}
 
 registerActions({
   newEvent: () => openNewEvent(),
@@ -569,13 +578,27 @@ registerActions({
     annToggle(ds.v || "");
     render();
   },
-  shareArea: (ds) => {
+  shareArea: async (ds) => {
     const ta = document.getElementById(ds.v || "") as HTMLTextAreaElement | null;
-    if (ta) shareText(ta.value);
+    if (!ta) return;
+    const r = await shareText(ta.value);
+    if (r === "shared" || r === "copied") announced(ds.k);
   },
-  copyArea: (ds) => {
+  copyArea: async (ds) => {
     const ta = document.getElementById(ds.v || "") as HTMLTextAreaElement | null;
-    if (ta) copyText(ta.value);
+    if (ta && (await copyText(ta.value))) announced(ds.k);
+  },
+  // Kural kitabı değişiklikleri: tek mesajda duyur (Kural 12.2) ya da duyurmadan kapat
+  ruleNewsShare: async () => {
+    const c = ruleNews();
+    if (!c) return;
+    const r = await shareText(ruleNewsMessage(c));
+    if (r === "shared" || r === "copied") announced("ruleNews");
+  },
+  ruleNewsSkip: () => {
+    markRulesSeen();
+    toast(t("ruleNewsSkipped"));
+    render();
   },
 });
 

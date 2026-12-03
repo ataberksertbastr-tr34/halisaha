@@ -1,7 +1,7 @@
 /** KURALLAR.md ayrıştırma, arama ve paylaşım metni. */
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { bookShareText, findRule, matchesRule, parseRules, PREDATORS_ABOUT, ruleShareText, sectionOf, sectionShareText } from "../src/domain/rules";
+import { bookShareText, changeIds, findRule, matchesRule, parseRules, PREDATORS_ABOUT, ruleChanges, ruleNewsText, ruleShareText, ruleSnapshot, sectionOf, sectionShareText } from "../src/domain/rules";
 
 const md = readFileSync(new URL("../KURALLAR.md", import.meta.url), "utf8");
 const book = parseRules(md);
@@ -98,5 +98,72 @@ describe("kural kitabı", () => {
   it("paylaşım metni", () => {
     expect(ruleShareText(findRule(book, "2.3")!, "Altın kural")).toMatch(/^📖 Kural 2\.3 – Ödeme zamanı \(IBAN disiplini\)\nSaha ücreti/);
     expect(ruleShareText(findRule(book, "A5")!, "Altın kural")).toBe("⭐ Altın kural 5\nÇivili krampon, saat, yüzük ve kolye yok.");
+  });
+});
+
+describe("kural kitabı değişikliği duyurusu (Kural 12.2)", () => {
+  const book = parseRules(md);
+  const seen = ruleSnapshot(book);
+  // Uydurma bir güncelleme: 2.4'ün metni değişir, 14.2 çıkarılır, 3. altın kural değişir, yeni 14.9 eklenir
+  const edited = md
+    .replace("borcunu kapatmadan bir sonraki maçın kadrosuna yazılamaz", "borcunu kapatmadan hiçbir etkinliğe yazılamaz")
+    .replace(/\n\*\*14\.2 [^\n]*\n/, "\n")
+    .replace("3. Saha ücreti maçtan önce IBAN’a;", "3. Saha ücreti en geç maç günü IBAN’a;")
+    .replace(/(\n\*\*14\.1 )/, "\n**14.9 Deneme maddesi:** Uydurma test maddesi.\n$1");
+  const next = parseRules(edited);
+
+  it("parmak izi her maddeyi (altın kurallar dahil) kısa bir özetle tutar", () => {
+    const n = book.golden.length + book.sections.reduce((k, s) => k + s.items.length, 0);
+    expect(Object.keys(seen)).toHaveLength(n);
+    expect(seen["2.4"][1]).toBe("Borçlu oyuncu");
+    expect(seen["A3"][1]).toBe("");
+    expect(seen["2.4"][0]).toMatch(/^[0-9a-z]{1,7}$/);
+    // Aynı kitap: değişiklik yok
+    expect(ruleChanges(book, seen)).toEqual({ items: [], removed: [] });
+    expect(ruleChanges(book, JSON.parse(JSON.stringify(seen)))).toEqual({ items: [], removed: [] });
+  });
+
+  it("yalnızca vurgu ya da boşluk farkı değişiklik sayılmaz; başlık ve bayrak sayılır", () => {
+    const bold = parseRules(md.replace("bir sonraki maçın kadrosuna", "bir **sonraki** maçın   kadrosuna"));
+    expect(ruleChanges(bold, seen).items).toEqual([]);
+    const title = parseRules(md.replace("**2.4 Borçlu oyuncu:**", "**2.4 Borçlu üye:**"));
+    expect(changeIds(ruleChanges(title, seen))).toEqual(["2.4"]);
+    const flag = parseRules(md.replace("**2.4 Borçlu oyuncu:**", "**2.4 [Sıfır tolerans] Borçlu oyuncu:**"));
+    expect(changeIds(ruleChanges(flag, seen))).toEqual(["2.4"]);
+  });
+
+  it("değişen, eklenen ve çıkarılan maddeler kitap sırasıyla", () => {
+    const c = ruleChanges(next, seen);
+    expect(c.items.map((x) => [x.it.id, x.added])).toEqual([["A3", false], ["2.4", false], ["14.9", true]]);
+    expect(c.removed).toEqual([{ id: "14.2", title: seen["14.2"][1] }]);
+    expect(changeIds(c)).toEqual(["A3", "2.4", "14.9", "14.2"]);
+  });
+
+  it("duyuru: yeni hâller, kaldırılanlar, 12.2 notu ve imza tek mesajda", () => {
+    const txt = ruleNewsText(next, ruleChanges(next, seen));
+    const parts = txt.split("\n\n");
+    expect(parts[0]).toBe("📣 *Kural kitabı güncellendi*\nYeni ve değişen maddeler:");
+    expect(parts[1]).toBe("⭐ *Altın kural 3:* Saha ücreti en geç maç günü IBAN’a; borcu olan sonraki maça yazılamaz.");
+    expect(parts[2]).toBe("*2.4 Borçlu oyuncu:* Önceki maçtan borcu olan oyuncu, borcunu kapatmadan hiçbir etkinliğe yazılamaz. Ödemeyi sürekli geciktiren oyuncu organizasyona davet edilmez.");
+    expect(parts[3]).toBe("🆕 *14.9 Deneme maddesi:* Uydurma test maddesi.");
+    expect(parts[4]).toBe("Kaldırılan maddeler: *14.2 " + seen["14.2"][1] + "*");
+    expect(parts[5]).toBe("Değişiklikler bu duyurudan sonraki ilk maçtan itibaren geçerlidir (Kural 12.2).");
+    expect(parts[6]).toBe("— Predators · Halı Saha ve Etkinlik Kuralları");
+    expect(txt).not.toContain("**");
+  });
+
+  it("yalnızca değişiklik: başlık 'yeni hâli'; bayraklı madde işaretli; İngilizce", () => {
+    const flagged = book.sections.flatMap((s) => s.items).find((x) => x.flag)!;
+    const b2 = parseRules(md.replace("borcunu kapatmadan bir sonraki", "borcunu kapatmadan sonraki").replace(flagged.text.slice(0, 20), "X " + flagged.text.slice(0, 20)));
+    const c = ruleChanges(b2, seen);
+    const tr = ruleNewsText(b2, c);
+    expect(tr.split("\n\n")[0]).toBe("📣 *Kural kitabı güncellendi*\nDeğişen maddelerin yeni hâli:");
+    expect(tr).toContain("⚠️ *" + flagged.id + " " + flagged.title + " (" + flagged.flag + "):* X ");
+    const en = ruleNewsText(b2, c, "en");
+    expect(en.split("\n\n")[0]).toBe("📣 *Rule book updated*\nNew wording of the changed rules:");
+    expect(en).toContain("The changes apply from the first match after this announcement (Rule 12.2).");
+    // Yalnızca çıkarma: ara başlık yok
+    const only = ruleNewsText(book, { items: [], removed: [{ id: "A11", title: "" }, { id: "14.9", title: "Deneme" }] });
+    expect(only.split("\n\n").slice(0, 2)).toEqual(["📣 *Kural kitabı güncellendi*", "Kaldırılan maddeler: *Altın kural 11*, *14.9 Deneme*"]);
   });
 });

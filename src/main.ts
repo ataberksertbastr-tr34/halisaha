@@ -17,6 +17,7 @@ import { initSync, onSyncChange, schedulePublish, setLanguage as setSyncLanguage
 import { refreshSyncSection, syncAlertBanner, syncInviteBanner } from "./ui/views/sync";
 import { refreshPubSection } from "./ui/views/pubpage";
 import { dismissIosMove, iosMoveBanner } from "./ui/views/iosmove";
+import { ruleNewsBanner } from "./ui/views/ruleNews";
 import "./app/syncActions";
 import "./app/imageActions";
 import { renderApp } from "./ui/shell";
@@ -78,6 +79,8 @@ async function boot(): Promise<void> {
   setupBackupReminder();
   setupReservationReminder();
   setupResultReminder();
+  // Kural kitabı güncellendi (Kural 12.2): Kurallar ve Daha sayfalarında; Duyurular'da kart olarak
+  addBanner(ruleNewsBanner, ["rules", "more"]);
   // Eşitleme daveti en sonda: yeni sürüm, yedek ve saha hatırlatmalarını ekranın dışına itmesin.
   // iPhone: Safari ile ana ekrandaki uygulamanın verileri ayrı (eşitleme davetinden önce)
   addBanner(iosMoveBanner);

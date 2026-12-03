@@ -1,5 +1,6 @@
 /**
  * Duyurular: grupta paylaşılacak hazır metinler.
+ *  - Kural kitabı güncellendi: uygulama güncellenip maddeler değiştiyse, yeni hâlleri (12.2)
  *  - Uygulamaya geçiş: esas alınan kayıt (Kural 14.3) ve geri bildirim (14.4)
  *  - Kural değişikliği (12.2)
  *  - İptal duyurusu (1.9)
@@ -16,6 +17,7 @@ import { eventOption, ruleChip, subHeader } from "../components";
 import { ruleBook } from "./rules";
 import { stripMd } from "../../domain/rules";
 import { IC } from "../icons";
+import { ruleNews, ruleNewsChips, ruleNewsMessage } from "./ruleNews";
 
 const MOVE_ITEMS = ["roster", "teams", "payments", "announce", "discipline"] as const;
 type MoveItem = (typeof MOVE_ITEMS)[number];
@@ -64,15 +66,24 @@ export function groupRulesText(): string {
   return "💬 Grup hatırlatması\n\n" + gold + "\n\n" + lines.join("\n") + "\n\nBu bölüme aykırı mesajlar silinir ve kademeli yaptırım uygulanır (Kural 13.9).";
 }
 
-function card(id: string, icon: string, title: string, rule: string, body: string, text: string): string {
+/** k: paylaşılınca ya da kopyalanınca yapılacak iş ("ruleNews": değişiklikler duyuruldu); after: düğmelerin altı */
+function card(id: string, icon: string, title: string, rule: string, body: string, text: string, k = "", after = ""): string {
+  const dk = k ? ' data-k="' + esc(k) + '"' : "";
   return '<section class="section ann" aria-labelledby="h-' + id + '"><div class="sec-head">' + icon.replace("<svg", '<svg class="h2i"') + '<h2 id="h-' + id + '">' + esc(title) + "</h2>" + ruleChip(rule) + "</div>" + body +
     '<textarea id="ann-' + id + '" class="ann-text" aria-label="' + esc(title) + '">' + esc(text) + "</textarea>" +
-    '<div class="row nowrap mt-s"><button type="button" class="btn primary grow" data-a="shareArea" data-v="ann-' + id + '">' + IC.share + esc(t("share")) + '</button><button type="button" class="btn side" data-a="copyArea" data-v="ann-' + id + '">' + IC.copy + esc(t("copy")) + "</button></div></section>";
+    '<div class="row nowrap mt-s"><button type="button" class="btn primary grow" data-a="shareArea" data-v="ann-' + id + '"' + dk + ">" + IC.share + esc(t("share")) + '</button><button type="button" class="btn side" data-a="copyArea" data-v="ann-' + id + '"' + dk + ">" + IC.copy + esc(t("copy")) + "</button></div>" + after + "</section>";
 }
 
 export function viewAnnounce(): string {
   const S = store.s;
   let h = subHeader(t("annTitle"), "more") + '<p class="small muted">' + esc(t("annHint")) + "</p>";
+  // Kural kitabı güncellendi: duyurulmamış değişiklik varsa en üstte
+  const news = ruleNews();
+  if (news) {
+    const body = '<p class="small mb">' + esc(t("ruleNewsIds")) + " " + ruleNewsChips(news, 99) + '</p><p class="small muted mb">' + esc(t("ruleNewsHint")) + "</p>";
+    const skip = '<button type="button" class="btn ghost block mt-s" data-a="ruleNewsSkip">' + esc(t("ruleNewsSkip")) + "</button>";
+    h += card("news", IC.book, t("ruleNewsTitle"), "12.2", body, ruleNewsMessage(news), "ruleNews", skip);
+  }
   // Uygulamaya geçiş
   const checks = '<div class="phchips mb">' + MOVE_ITEMS.map((k) => '<button type="button" class="fchip' + (sel[k] ? " on" : "") + '" data-a="annMove" data-v="' + k + '" aria-pressed="' + sel[k] + '">' + esc(L2(MOVE_TXT[k])) + "</button>").join("") + "</div>";
   h += card("move", IC.install, t("annMove"), "14.3", checks, moveText());
