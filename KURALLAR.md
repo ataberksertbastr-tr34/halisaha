@@ -1,6 +1,6 @@
 # Halı Saha ve Etkinlik Kuralları
 
-Predators · Grup ve Disiplin Yönetmeliği · Güncelleme: Ekim 2026
+Predators · Grup ve Disiplin Yönetmeliği · Güncelleme: Aralık 2026
 
 Bu kurallar gruptaki herkes, getirilen misafirler ve grubun düzenlediği tüm etkinlikler için geçerlidir. Kurallara numarayla atıf yapılabilir (örneğin “Kural 2.3”).
 
@@ -25,7 +25,7 @@ Bu kurallar gruptaki herkes, getirilen misafirler ve grubun düzenlediği tüm e
 12. Paintball ve airsoftta oyun alanında maske ve gözlük hiçbir koşulda çıkarılmaz.
 13. Ödeme, centilmenlik ve disiplin kuralları tüm etkinliklerde aynen geçerlidir.
 
-> Belge üç kısımdan oluşur: halı saha (Bölüm 1–12), grup ve uygulama (Bölüm 13–14), etkinlikler (Bölüm 15–21).
+> Belge üç kısımdan oluşur: halı saha (Bölüm 1–12), grup ve uygulama (Bölüm 13–14), etkinlikler (Bölüm 15–22).
 > Ödeme (Bölüm 2), centilmenlik (Bölüm 8) ve disiplin (Bölüm 9) kuralları tüm etkinliklerde geçerlidir.
 > Belgede yer almayan konularda son kararı organizatör verir (Kural 12.1).
 
@@ -195,7 +195,7 @@ Bu kurallar gruptaki herkes, getirilen misafirler ve grubun düzenlediği tüm e
 
 ### 15. Etkinliklerde Genel Kurallar
 
-**15.1 Kapsam:** Grup, halı saha dışında paintball, airsoft, voleybol, ayak tenisi, masa tenisi ve kıraathane buluşmaları gibi etkinlikler de düzenler. Bu bölüm tüm etkinliklerde geçerlidir; etkinliğe özel kurallar sonraki bölümlerde yer alır.
+**15.1 Kapsam:** Grup, halı saha dışında paintball, airsoft, voleybol, ayak tenisi, masa tenisi, tenis ve kıraathane buluşmaları gibi etkinlikler de düzenler. Bu bölüm tüm etkinliklerde geçerlidir; etkinliğe özel kurallar sonraki bölümlerde yer alır.
 
 **15.2 Duyuru ve katılım:** Etkinliğin tarihi, yeri, kontenjanı ve kişi başı tahmini ücreti organizatör tarafından grupta duyurulur. Katılım listeye isim yazılarak bildirilir; kontenjan dolduğunda yedek listesi uygulanır (Kural 1.2–1.3).
 
@@ -320,6 +320,24 @@ Bu kurallar gruptaki herkes, getirilen misafirler ve grubun düzenlediği tüm e
 **21.7 Hesap:** Masa veya oyun ücreti varsa masadakiler arasında eşit bölünür; herkes kendi yediğinin ve içtiğinin hesabını öder. Hesap masadan kalkmadan kapatılır.
 
 **21.8 Düzen ve sigara:** Oyun bitince taşlar, kartlar ve tavla toplanır, masa düzenli bırakılır. Kapalı alanda sigara içilmez; tesisin belirlediği açık alan kullanılır.
+
+### 22. Tenis
+
+**22.1 Kort ve ücret:** Tenis tesisin kortunda oynanır; kort saati, kort sayısı ve kişi başı ücret duyuruda belirtilir (Kural 15.2). Kort ücreti ve ortak alınan toplar katılımcılara eşit bölünür (Kural 15.4); raketi olmayan tesisten kendi hesabına kiralar.
+
+**22.2 Format ve kort sırası:** Tenis tekler veya çiftler oynanır; çiftlerde eşler ve maç sırası aksi kararlaştırılmadıkça kurayla belirlenir. Kort sayısından fazla katılımcı varsa kort süresi bekleyenlerle eşit paylaşılır ve maçlar kısa formatta oynanır (Kural 22.3).
+
+**22.3 Sayı sistemi:** Oyunda sayılar 15, 30, 40 ve oyun diye ilerler; 40-40 beraberlikte üst üste iki sayı alan oyunu kazanır. Seti, en az 2 oyun farkla 6 oyuna ulaşan kazanır; 6-6'da tie-break oynanır. Maç 3 sette 2 alanın olur. Süre kısıtlıysa tek set, 4 oyunluk kısa setler veya üçüncü set yerine maç tie-break'i gibi bir format maç öncesinde belirlenir.
+
+**22.4 Tie-break:** Tie-break'i en az 2 sayı farkla 7 sayıya ulaşan kazanır; üçüncü set yerine oynanan maç tie-break'i 10 sayıya oynanır. İlk sayının servisini sırası gelen oyuncu atar, sonra servis her iki sayıda bir değişir; taraflar her 6 sayıda bir değiştirilir.
+
+**22.5 Servis:** Servis arka çizginin gerisinden, orta işaretle yan çizgi arasından çapraz servis karesine atılır; oyunun ilk sayısında sağdan başlanır, sonra her sayıda taraf değişir. Her sayıda iki servis hakkı vardır; ikisi de hatalı olan (çift hata) sayıyı kaybeder. Fileye değip doğru kareye düşen servis tekrarlanır. Bir oyunun bütün servislerini aynı oyuncu atar; çiftlerde eşler oyunları sırayla servis atar.
+
+**22.6 Top oyunda:** Top kendi sahasında en fazla bir kez sekebilir; servisi karşılamak dışında sekmeden (vole) vurmak serbesttir. Çizgiye değen top içeri sayılır. Topu fileye veya dışarı vuran, topun iki kez sekmesine izin veren, top vücuduna değen, top oyundayken fileye dokunan ya da topa fileyi geçmeden vuran oyuncu sayıyı kaybeder.
+
+**22.7 Kararlar:** Hakem yoksa herkes kendi sahasına düşen topun kararını verir; dışarı topu hemen ve yüksek sesle bildirir, emin olunmayan top içeri sayılır (Kural 8.1). Servis atan her sayıdan önce skoru söyler; anlaşılamayan sayı tekrar oynanır. Taraflar her setin tek sayılı oyunlarından (1., 3., 5. …) sonra değiştirilir.
+
+**22.8 Ekipman ve kort düzeni:** Kortta iz bırakmayan tenis ayakkabısı giyilir. Raket yere vurulmaz ve fırlatılmaz; ekipmana verilen zarar karşılanır (Kural 10.5). Komşu kortta sayı oynanırken o korttan geçilmez, kaçan top sayı bitince istenir. Kort süresi bitmeden toplar toplanır ve kort sıradakilere boş bırakılır.
 
 ## Ek · Yaptırımlar Özet Tablosu
 

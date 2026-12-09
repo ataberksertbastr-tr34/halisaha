@@ -153,7 +153,7 @@ export function sectionOf(book: RuleBook, id: string): RuleSection | null {
 
 /** Kural kitabını paylaşırken başa yazılan tanıtım: Predators ne, kitap neyi anlatır. */
 export const PREDATORS_ABOUT =
-  "Predators; halı saha maçları ile paintball, airsoft, voleybol, ayak tenisi, masa tenisi ve kıraathane etkinlikleri düzenleyen bir gruptur. " +
+  "Predators; halı saha maçları ile paintball, airsoft, voleybol, ayak tenisi, masa tenisi, tenis ve kıraathane etkinlikleri düzenleyen bir gruptur. " +
   "Bu kitap grubun nasıl işlediğini anlatır: maça yazılma ve kadro, ödeme, takımlar, sahada ve grupta davranış, disiplin ve etkinlik kuralları.";
 
 /** Paylaşılan madde satırı (WhatsApp'ta *…* kalın görünür). */
