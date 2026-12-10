@@ -287,11 +287,15 @@ Eşitleme açıksa veriler bulutta da durur; yine de arada bir yedek almak iyidi
   kaleci değişimi hatırlatması, Kural 3.5), gol ve maçın oyuncusu; paintball/airsoft'ta
   raunt sayacı; voleybol, ayak tenisi ve masa tenisinde servis takipli
   skorbord (25-25-15, 2 fark, 11'lik oyunlar, 10-10 sonrası servis); tenis
-  maçının set skorları maç bitince girilir (6-4, 3-6, 7-6; Kural 22.3–22.4): set
-  6 oyun ve 2 fark, 7-5 ya da tie-break ile 7-6, kısa sette 4 oyun, istenirse
-  üçüncü set yerine 10 sayılık maç tie-break'i; kurala uymayan skor hangi set
-  olduğu söylenerek geri çevrilir, süre biterse yarım set yazılıp kazanan elle
-  seçilir; kıraathanede masa sonuçları ve tavla (mars 2 sayı).
+  maçı canlı tutulur (Kural 22.3–22.7): sayıyı kazanan tarafa dokunulur, tabela
+  15-30-40, beraberlik ve avantajı, oyunu, seti, 6-6'da 7 sayılık tie-break'i,
+  kısa setleri (4 oyun) ve üçüncü set yerine 10 sayılık maç tie-break'ini kendisi
+  sayar; servisi kimin hangi taraftan attığını (çiftlerde eşler sırayla), taraf
+  değiştirme zamanını (tek sayılı oyunlardan sonra, tie-break'te 6 sayıda bir) ve
+  maç/set/break sayısını gösterir, son sayı geri alınır. İstenirse set skorları maç
+  bitince elle de girilir (6-4, 3-6, 7-6); kurala uymayan skor hangi set olduğu
+  söylenerek geri çevrilir, süre biterse yarım set yazılıp kazanan elle seçilir;
+  kıraathanede masa sonuçları ve tavla (mars 2 sayı).
 - **Kura:** ayak tenisi tekli/çiftli/üçlü ve tenis çiftleri için dengeli
   takım kurası (tenis teklerinde kura yok, maç iki oyuncu seçilerek açılır), masa tenisi
   "kazanan kalır" sırası (üst üste sınır), kıraathane masa ve eş kurası

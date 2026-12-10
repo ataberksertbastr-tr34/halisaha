@@ -47,6 +47,6 @@ export function openGamePicker(m: Match): void {
     '<div class="stackf"><label class="fld">' + esc(t("sideA")) + '<select id="gp-a">' + opts(ui.pickA) + "</select></label>" +
     '<label class="fld">' + esc(t("sideB")) + '<select id="gp-b">' + opts(ui.pickB) + "</select></label>" +
     '<label class="fld">' + esc(t("gameLabel")) + '<input type="text" id="gp-label" value="' + esc(t(tennis ? "tnMatchN" : "gameN", { n: m.games.length + 1 })) + '" autocomplete="off"></label>' +
-    (tennis ? "" : '<div class="seg2" role="radiogroup" aria-label="' + esc(t("firstServe")) + '"><button type="button" role="radio" class="on" aria-checked="true" data-a="gpServe" data-v="a">' + esc(t("firstServeA")) + '</button><button type="button" role="radio" aria-checked="false" data-a="gpServe" data-v="b">' + esc(t("firstServeB")) + "</button></div>") +
+    ('<div class="seg2" role="radiogroup" aria-label="' + esc(t("firstServe")) + '"><button type="button" role="radio" class="on" aria-checked="true" data-a="gpServe" data-v="a">' + esc(t("firstServeA")) + '</button><button type="button" role="radio" aria-checked="false" data-a="gpServe" data-v="b">' + esc(t("firstServeB")) + "</button></div>") +
     '<button type="button" class="btn primary block" data-a="createGame">' + IC.scoreboard + esc(t(tennis ? "tnOpen" : "startGame")) + "</button></div>");
 }

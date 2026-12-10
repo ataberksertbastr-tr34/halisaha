@@ -876,6 +876,30 @@ button.cm-btn:active { background: var(--surface-2); }
 .tn-l { font-weight: 700; font-size: 14px; }
 input[type=number].tn-in { min-height: 48px; text-align: center; font-family: var(--display); font-weight: 800; font-size: 22px; font-variant-numeric: tabular-nums; padding: 6px; -moz-appearance: textfield; }
 .tn-in::-webkit-outer-spin-button, .tn-in::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+/* tenis: canlı tabela (Kural 22.3–22.7) — iki temada da gece siyahı pano, altın rakam, bordo canlı sütun */
+.tn-board { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; margin: 8px 0 10px; border-radius: 14px; overflow: hidden; color: var(--cream);
+  background: linear-gradient(160deg, #1D2129, #0E1014); border: 1px solid rgba(201, 160, 75, .45); font-variant-numeric: tabular-nums; }
+.tn-board th, .tn-board td { padding: 8px 4px; text-align: center; border-bottom: 1px solid rgba(201, 160, 75, .16); }
+.tn-board thead th { width: 36px; padding: 6px 4px 4px; font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--gold); }
+.tn-board thead th.tl { width: auto; }
+.tn-board thead th.tn-ptc { width: 52px; }
+.tn-board tbody tr:last-child > * { border-bottom: 0; }
+.tn-board tbody th { padding-left: 12px; text-align: left; font-size: 15px; font-weight: 700; }
+.tn-who { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tn-board td { font-family: var(--display); font-weight: 800; font-size: 20px; color: rgba(238, 234, 217, .5); }
+.tn-board td.sw { color: #F7F1E3; }
+.tn-board td.cur { color: var(--gold-hi); background: rgba(201, 160, 75, .1); }
+.tn-board .tn-ptc { background: rgba(132, 25, 31, .6); color: #F7F1E3; }
+.tn-board thead .tn-ptc { color: #F7F1E3; }
+.tn-board tr.w th { color: var(--gold-hi); }
+.tn-ball { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--gold-hi); box-shadow: 0 0 0 3px rgba(201, 160, 75, .25); vertical-align: 1px; margin-right: 7px; flex: none; }
+.sb-side.tn-side { min-height: 200px; }
+.tn-srv { display: inline-flex; align-items: center; max-width: 100%; font-size: 13px; font-weight: 700; color: var(--gold-hi); white-space: nowrap; overflow: hidden; }
+.sb-side.tn-side .sb-big { font-size: 84px; }
+.sb-alert.calm { animation: none; color: var(--ink); }
+.tn-change { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.tn-change svg { width: 20px; height: 20px; flex: none; }
+.tn-tb { text-align: center; font-weight: 700; font-size: 14px; color: var(--gold-ink); margin: 0 0 8px; }
 
 /* korner serisi (Kural 7.6) */
 .corners { margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); display: grid; gap: 8px; }
