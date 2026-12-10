@@ -1,9 +1,9 @@
 /**
  * Skor tabelası (voleybol 18.2, ayak tenisi 19.5, masa tenisi 20.1/20.3,
- * tavla 21.4), kura (19.1, 21.1), kazanan kalır (20.7) ve araç paylaşımı (15.8).
+ * tenis 22.3/22.4, tavla 21.4), kura (19.1, 21.1), kazanan kalır (20.7) ve araç paylaşımı (15.8).
  */
 import { describe, expect, it } from "vitest";
-import { addPoint, gamesTally, newGame, presetFor, replay, resultGame, scoreLine, undoPoint, winnerOf, keeperRotation } from "../src/domain/scoring";
+import { addPoint, gamesTally, isMatchTiebreak, newGame, presetFor, replay, resultGame, scoreLine, setTennisSets, tennisSetLive, tennisSetWinner, undoPoint, winnerOf, keeperRotation } from "../src/domain/scoring";
 import { drawTables, drawTeams, partners, queueResult, startQueue, syncQueue } from "../src/domain/draw";
 import { cleanCars, newCar, perHead, seatsLeft, unassigned } from "../src/domain/cars";
 import { gameRecord, eventTable } from "../src/domain/stats";
@@ -235,5 +235,98 @@ describe("Kural 3.5: 2 golde bir kaleci değişimi", () => {
     expect(keeperRotation(mk({ x: 1, y: 1 }, "2g", { a: [], b: [] }), "y")).toBe("both");
     expect(keeperRotation(mk({ a1: 2 }, "10m"), "a1")).toBeNull();
     expect(keeperRotation(mk({ a1: 2 }, "fixed"), "a1")).toBeNull();
+  });
+});
+
+describe("tenis: set skorları (Kural 22.3–22.4)", () => {
+  const ev = (sets?: string) => match("t", { kind: "tennis", agree: sets ? { sets } : {} });
+  it("maç formatı ön anlaşmadan: 3 sette 2, maç tie-break'i, tek set, kısa setler", () => {
+    expect(presetFor(ev(), "tennis")).toEqual({ to: 6, last: 6, bestOf: 3, by2: true, serve: "" });
+    expect(presetFor(ev("bo3m"), "tennis")).toEqual({ to: 6, last: 10, bestOf: 3, by2: true, serve: "" });
+    expect(presetFor(ev("bo1"), "tennis")).toEqual({ to: 6, last: 6, bestOf: 1, by2: true, serve: "" });
+    expect(presetFor(ev("short"), "tennis")).toEqual({ to: 4, last: 4, bestOf: 3, by2: true, serve: "" });
+    const g = newGame(ev("bo3m"), "tennis", ["x"], ["y"], "1. maç", "2026-10-17");
+    expect(g.type).toBe("tennis");
+    expect([isMatchTiebreak(g.cfg, 1), isMatchTiebreak(g.cfg, 2)]).toEqual([false, true]);
+    expect(isMatchTiebreak(presetFor(ev(), "tennis"), 2)).toBe(false);
+  });
+
+  it("set 6 oyun ve 2 farkla, 7-5 ya da tie-break ile 7-6 biter; 6-5, 8-6 olamaz", () => {
+    const c = presetFor(ev(), "tennis");
+    const w = (a: number, b: number) => tennisSetWinner(c, 0, a, b);
+    expect([w(6, 0), w(6, 4), w(4, 6), w(7, 5), w(7, 6), w(6, 7)]).toEqual(["a", "a", "b", "a", "a", "b"]);
+    expect([w(6, 5), w(6, 6), w(8, 6), w(7, 4), w(5, 3), w(0, 0)]).toEqual([null, null, null, null, null, null]);
+    // sürmekte olan set skorları
+    expect([tennisSetLive(c, 0, 5, 4), tennisSetLive(c, 0, 6, 5), tennisSetLive(c, 0, 6, 6), tennisSetLive(c, 0, 0, 0)]).toEqual([true, true, true, true]);
+    expect([tennisSetLive(c, 0, 6, 3), tennisSetLive(c, 0, 8, 2), tennisSetLive(c, 0, 7, 3)]).toEqual([false, false, false]);
+  });
+
+  it("kısa set 4 oyun, 4-4'te tie-break (5-4); maç tie-break'i 10 sayı ve 2 fark", () => {
+    const short = presetFor(ev("short"), "tennis");
+    expect([4, 5, 5, 6].map((a, i) => tennisSetWinner(short, 0, a, [2, 3, 4, 4][i]))).toEqual(["a", "a", "a", null]);
+    const mtb = presetFor(ev("bo3m"), "tennis");
+    const tb = (a: number, b: number) => tennisSetWinner(mtb, 2, a, b);
+    expect([tb(10, 8), tb(11, 9), tb(12, 10), tb(3, 10)]).toEqual(["a", "a", "a", "b"]);
+    expect([tb(10, 9), tb(13, 9), tb(9, 7), tb(7, 5)]).toEqual([null, null, null, null]);
+    expect([tennisSetLive(mtb, 2, 9, 9), tennisSetLive(mtb, 2, 11, 10), tennisSetLive(mtb, 2, 12, 9)]).toEqual([true, true, false]);
+  });
+
+  it("girilen setlerle kazanan belli olur; skor satırı setleri yazar", () => {
+    const g = newGame(ev(), "tennis", ["x"], ["y"], "1. maç", "2026-10-17");
+    expect(setTennisSets(g, [[6, 4], [3, 6], [7, 6]])).toBeNull();
+    expect(g.pts).toEqual(["s6-4", "s3-6", "s7-6"]);
+    expect(replay(g)).toMatchObject({ sets: [[6, 4], [3, 6], [7, 6]], setsWon: [2, 1], done: true, win: "a" });
+    expect(g.done).toBe(true);
+    expect(winnerOf(g)).toBe("a");
+    expect(scoreLine(g)).toBe("6-4, 3-6, 7-6");
+    // iki sette biten maç: boş üçüncü satır yok sayılır
+    expect(setTennisSets(g, [[2, 6], [4, 6], [0, 0]])).toBeNull();
+    expect(g.pts).toEqual(["s2-6", "s4-6"]);
+    expect(winnerOf(g)).toBe("b");
+    // "Geri al" son seti siler
+    undoPoint(g);
+    expect([g.pts, g.done]).toEqual([["s2-6"], false]);
+  });
+
+  it("kurala uymayan skor hiçbir şeyi değiştirmez ve hangi set olduğunu söyler", () => {
+    const g = newGame(ev(), "tennis", ["x"], ["y"], "1. maç", "2026-10-17");
+    setTennisSets(g, [[6, 1], [6, 2]]);
+    expect(setTennisSets(g, [[6, 5], [6, 3]])).toEqual({ err: "set", n: 1 });
+    expect(setTennisSets(g, [[6, 4], [8, 6]])).toEqual({ err: "set", n: 2 });
+    expect(setTennisSets(g, [[6, 4], [6, 3], [6, 2]])).toEqual({ err: "extra", n: 3 });
+    expect(g.pts).toEqual(["s6-1", "s6-2"]);
+    const m = newGame(ev("bo3m"), "tennis", ["x"], ["y"], "2. maç", "2026-10-17");
+    expect(setTennisSets(m, [[6, 4], [4, 6], [13, 9]])).toEqual({ err: "tiebreak", n: 3 });
+    expect(setTennisSets(m, [[6, 4], [4, 6], [7, 5], [1, 0]])).toEqual({ err: "tiebreak", n: 3 });
+    expect(setTennisSets(m, [[6, 4], [4, 6], [10, 8]])).toBeNull();
+    expect(scoreLine(m)).toBe("6-4, 4-6, 10-8");
+    const one = newGame(ev("bo1"), "tennis", ["x"], ["y"], "3. maç", "2026-10-17");
+    expect(setTennisSets(one, [[7, 5]])).toBeNull();
+    expect(winnerOf(one)).toBe("a");
+    expect(setTennisSets(one, [[6, 4], [6, 4]])).toEqual({ err: "extra", n: 2 });
+  });
+
+  it("süre bitince yarım set yazılır, kazanan elle verilir; setler maçı bitirirse elle sonuç kalkar", () => {
+    const g = newGame(ev(), "tennis", ["x"], ["y"], "1. maç", "2026-10-17");
+    expect(setTennisSets(g, [[6, 4], [3, 2]])).toBeNull();
+    expect(replay(g)).toMatchObject({ sets: [[6, 4]], cur: [3, 2], done: false });
+    expect(scoreLine(g)).toBe("6-4, 3-2");
+    g.win = "a";
+    expect(replay(g)).toMatchObject({ done: true, win: "a" });
+    expect(scoreLine(g)).toBe("6-4, 3-2");
+    // Yarım set ortadaysa (son satır değilse) kabul edilmez
+    expect(setTennisSets(g, [[6, 4], [3, 2], [6, 1]])).toEqual({ err: "set", n: 2 });
+    expect(setTennisSets(g, [[6, 4], [6, 4]])).toBeNull();
+    expect(g.win).toBeUndefined();
+    expect(winnerOf(g)).toBe("a");
+  });
+
+  it("tenis maçları galibiyet sayısına işlenir", () => {
+    const m = allIn(match("t", { kind: "tennis", agree: { fmt: "1" } }), ["p0", "p1"]);
+    const g = newGame(m, "tennis", ["p0"], ["p1"], "1. maç", "2026-10-17");
+    setTennisSets(g, [[4, 6], [6, 7]]);
+    m.games.push(g);
+    expect(gameRecord(m, "p1")).toEqual({ w: 1, l: 0, g: 1 });
+    expect(gameRecord(m, "p0")).toEqual({ w: 0, l: 1, g: 1 });
   });
 });

@@ -8,6 +8,7 @@
  */
 import type { Draw, Match, Queue, State } from "./types";
 import { active, getP } from "./lineup";
+import { tennisSingles } from "./kinds";
 import { shuffle, type Rng } from "./teams";
 
 export interface TableGame {
@@ -114,4 +115,14 @@ export function queueResult(q: Queue, winner: string, max: number): Queue {
   }
   const next = order.shift();
   return { table: next ? [winner, next] : [winner], order, streak };
+}
+
+/**
+ * Yeni oyunda seçilebilecek taraflar: kura takımları (ayak tenisi, çiftler) ya da
+ * tek tek katılımcılar (masa tenisi ve tenis tekleri, Kural 20.7, 22.2).
+ */
+export function pickSides(s: State, m: Match): { groups: string[][]; teams: boolean } {
+  const d = m.draw;
+  if (d && d.game === "teams" && !tennisSingles(m)) return { groups: d.groups.filter((g) => g.length === d.size), teams: true };
+  return { groups: active(s, m).map((id) => [id]), teams: false };
 }

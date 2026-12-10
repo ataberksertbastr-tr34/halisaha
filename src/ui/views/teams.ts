@@ -14,7 +14,7 @@ import { esc, norm, pips, trSort } from "../../domain/text";
 import { active, cleanTeams, currentMatch, getP } from "../../domain/lineup";
 import { teamSum, unevenTeams } from "../../domain/teams";
 import { strengthFn } from "../../domain/elo";
-import { agreeValue, isCup, isFootball, kindOf, L } from "../../domain/kinds";
+import { agreeValue, isCup, isFootball, kindOf, L, tennisSingles } from "../../domain/kinds";
 import { champion, entrants, playable, resolveBracket, roundKey, type BMatch } from "../../domain/bracket";
 import { TABLE_GAMES, partners, syncQueue, tableGame } from "../../domain/draw";
 import { teamName } from "../../domain/teamstyle";
@@ -46,6 +46,7 @@ export function viewTeams(): string {
   if (k.teams === "tables") return h + tablesView(m);
   const cup = isCup(m);
   if (k.teams === "queue" && agreeValue(m, "mode") !== "double") return h + (cup ? cupView(m) : queueView(m));
+  if (tennisSingles(m)) return h + singlesView(m);
   if (k.teams === "draw" || k.teams === "queue") return h + drawView(m, cup) + (cup ? cupView(m) : "");
   return h + twoTeamsView(m);
 }
@@ -120,15 +121,24 @@ function rulesSection(m: Match): string {
   return h;
 }
 
-/* ---------- takım kurası (ayak tenisi, masa tenisi çiftleri) ---------- */
+/* ---------- tenis tekler: kura yok, maçlar katılımcılardan seçilir (Kural 22.2) ---------- */
+function singlesView(m: Match): string {
+  let h = '<section class="section"><div class="sec-head">' + kindIcon(m).replace("<svg", '<svg class="h2i"') + "<h2>" + esc(t("tnSingles")) + "</h2></div>" +
+    '<p class="small muted tight">' + esc(t("tnSinglesHint")) + " " + ruleChip("22.2") + "</p>" +
+    '<button type="button" class="btn primary block" data-a="newGamePick">' + IC.scoreboard + esc(t("tnNewMatch")) + "</button></section>";
+  if (m.games.length) h += '<section class="section"><h2>' + esc(t("results")) + '</h2><ul class="games">' + m.games.slice().reverse().map((g) => gameRow(m, g)).join("") + "</ul></section>";
+  return h;
+}
+
+/* ---------- takım kurası (ayak tenisi, masa tenisi ve tenis çiftleri) ---------- */
 function drawView(m: Match, cup = false): string {
   const S = store.s;
   const name = (id: string) => getP(S, m, id)?.name || "?";
   const size = m.kind === "tabletennis" ? 2 : Number(agreeValue(m, "fmt")) || 2;
   const d = m.draw && m.draw.game === "teams" ? m.draw : null;
-  const fmtName = m.kind === "tabletennis" ? t("ttDoubles") : size === 1 ? t("fvSingles") : size === 2 ? t("fvDoubles") : t("fvTriples");
+  const fmtName = m.kind === "tabletennis" || m.kind === "tennis" ? t("ttDoubles") : size === 1 ? t("fvSingles") : size === 2 ? t("fvDoubles") : t("fvTriples");
   let h = '<section class="section"><div class="sec-head">' + kindIcon(m).replace("<svg", '<svg class="h2i"') + "<h2>" + esc(t("teamDraw")) + "</h2></div>" +
-    '<p class="small muted tight">' + esc(t("teamDrawHint", { f: fmtName, n: size })) + " " + ruleChip(m.kind === "tabletennis" ? "20.6" : "19.1") + "</p>" +
+    '<p class="small muted tight">' + esc(t("teamDrawHint", { f: fmtName, n: size })) + " " + ruleChip(m.kind === "tabletennis" ? "20.6" : m.kind === "tennis" ? "22.2" : "19.1") + "</p>" +
     '<button type="button" class="btn ' + (d ? "" : "primary ") + 'block" data-a="drawTeams" data-n="' + size + '">' + IC.shuffle + esc(d ? t("redraw") : t("drawNow")) + "</button>";
   if (d) {
     const full = d.groups.filter((g) => g.length === d.size);
@@ -138,7 +148,7 @@ function drawView(m: Match, cup = false): string {
       h += '<div class="dgroup' + (isFull ? "" : " rest") + '"><span class="dg-n">' + esc(isFull ? t("teamN", { n: i + 1 }) : t("waitlist")) + '</span><span class="dg-m">' + esc(g.map(name).join(" · ")) + "</span></div>";
     });
     h += "</div>";
-    if (full.length >= 2 && !cup) h += '<button type="button" class="btn primary block mt" data-a="newGamePick">' + IC.scoreboard + esc(t("newGame")) + "</button>";
+    if (full.length >= 2 && !cup) h += '<button type="button" class="btn primary block mt" data-a="newGamePick">' + IC.scoreboard + esc(t(m.kind === "tennis" ? "tnNewMatch" : "newGame")) + "</button>";
   }
   h += "</section>";
   if (m.games.length && !cup) h += '<section class="section"><h2>' + esc(t("results")) + '</h2><ul class="games">' + m.games.slice().reverse().map((g) => gameRow(m, g)).join("") + "</ul></section>";

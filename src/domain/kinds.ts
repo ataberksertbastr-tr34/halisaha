@@ -262,6 +262,38 @@ export const KIND_DEFS: Record<Kind, KindDef> = {
       { rule: "20.8", tr: "Masaya oturulmaz, raket fırlatılmaz; ekipmana verilen zarar karşılanır.", en: "No sitting on the table or throwing bats; damage is paid for." },
     ],
   },
+  tennis: {
+    id: "tennis", icon: "tennis", emoji: "🎾", name: { tr: "Tenis", en: "Tennis" }, short: { tr: "Tenis", en: "Tennis" },
+    teams: "draw", score: "sets", cap: 4, lockH: 24, minutes: 120, time: "19:00", physical: true, sections: ["15", "22"],
+    checks: [
+      { key: "balls", rule: "22.1", tr: "Toplar alındı; raketi olmayan kiralık raketini ayarladı", en: "Balls bought; anyone without a racket arranged a rental" },
+      { key: "shoes", rule: "22.8", tr: "Tenis ayakkabısı hatırlatıldı", en: "Tennis shoes reminder sent" },
+      C.warmup, C.sober,
+    ],
+    post: [
+      { key: "post.balls", rule: "22.8", tr: "Toplar toplandı, kort zamanında boşaltıldı", en: "Balls collected, court cleared on time" },
+      { key: "post.paid", rule: "15.4", tr: "Kort ücreti payları IBAN'a geldi", en: "Court fee shares received on the IBAN" },
+    ],
+    agree: [
+      { key: "fmt", rule: "22.2", tr: "Format", en: "Format", def: "2", opts: [{ v: "1", tr: "Tekler", en: "Singles" }, { v: "2", tr: "Çiftler", en: "Doubles" }] },
+      { key: "sets", rule: "22.3", tr: "Maç", en: "Match", def: "bo3", opts: [
+        { v: "bo3", tr: "3 sette 2 · 6-6'da tie-break", en: "Best of 3 · tie-break at 6-6" },
+        { v: "bo3m", tr: "2 set + maç tie-break'i (10)", en: "2 sets + match tie-break (10)" },
+        { v: "bo1", tr: "Tek set (süre kısıtlı)", en: "One set (short on time)" },
+        { v: "short", tr: "Kısa setler: 4 oyun, 4-4'te tie-break", en: "Short sets: to 4, tie-break at 4-4" },
+      ] },
+    ],
+    brief: [
+      { rule: "22.1", tr: "Kort ücreti ve toplar eşit bölünür; raketi olmayan kendi hesabına kiralar.", en: "Court fee and balls are split equally; no racket, rent your own." },
+      { rule: "22.3", tr: "15-30-40-oyun; 40-40'ta üst üste iki sayı. Set 6 oyun ve 2 fark, 6-6'da tie-break; maç 3 sette 2.", en: "15-30-40-game; at 40-40 win two in a row. Sets to 6 by 2, tie-break at 6-6; best of 3." },
+      { rule: "22.4", tr: "Tie-break 7 sayıya, 2 farkla; servis iki sayıda bir değişir, 6 sayıda bir taraf değiştirilir.", en: "Tie-break to 7, win by 2; the serve changes every two points, switch ends every 6." },
+      { rule: "22.5", tr: "Servis çapraz kareye; iki hak, çift hata sayı kaybettirir; fileye değip doğru kareye düşen servis tekrarlanır.", en: "Serve crosscourt; two tries, a double fault loses the point; net-cord lets are replayed." },
+      { rule: "22.6", tr: "Top kendi sahanda en fazla bir kez seker; çizgiye değen top içeri.", en: "One bounce per side at most; line balls are in." },
+      { rule: "22.7", tr: "Herkes kendi sahasının kararını verir, emin değilsen top içeri; skoru servis atan söyler; tek oyunlardan sonra taraf değişir.", en: "Call your own side, if in doubt it's in; the server calls the score; change ends after odd games." },
+      { rule: "22.8", tr: "Tenis ayakkabısı; raket fırlatılmaz; kort süresi bitmeden toplar toplanır.", en: "Tennis shoes; no racket throwing; collect the balls before time is up." },
+      R.warmup, R.sober,
+    ],
+  },
   kiraathane: {
     id: "kiraathane", icon: "dice", emoji: "🎲", name: { tr: "Kıraathane", en: "Games night" }, short: { tr: "Kıraathane", en: "Games night" },
     teams: "tables", score: "tables", cap: 8, lockH: 24, minutes: 180, time: "20:30", physical: false, sections: ["21"],
@@ -331,6 +363,9 @@ export function postProgress(m: Pick<Match, "kind" | "checks">): { done: number;
   const items = kindDef(m.kind).post;
   return { done: items.filter((c) => m.checks?.[c.key]).length, total: items.length };
 }
+
+/** Tenis tekler: kura yok, maçlar katılımcılar arasından seçilir (Kural 22.2). */
+export const tennisSingles = (m: Pick<Match, "kind" | "agree">): boolean => m.kind === "tennis" && agreeValue(m, "fmt") === "1";
 
 /** Turnuva düzeni seçildi mi (Kural 20.1; ayak tenisi ve masa tenisi). */
 export const isCup = (m: Pick<Match, "kind" | "agree">): boolean => (m.kind === "tabletennis" || m.kind === "footvolley") && agreeValue(m, "org") === "cup";

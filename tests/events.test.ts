@@ -8,7 +8,10 @@ import { SCHEMA_VERSION } from "../src/domain/schema";
 import { capOf, lineup, materializeOrder, penalized, active } from "../src/domain/lineup";
 import { isLocked, lockAt, lockHours } from "../src/domain/roster";
 import { makeEvent, nextSaturday } from "../src/domain/schedule";
-import { agreeValue, checkProgress, KIND_DEFS, kindOf, pendingAgreements } from "../src/domain/kinds";
+import { agreeValue, checkProgress, KIND_DEFS, kindOf, pendingAgreements, tennisSingles } from "../src/domain/kinds";
+import { readFileSync } from "node:fs";
+import { parseRules } from "../src/domain/rules";
+import { pickSides } from "../src/domain/draw";
 import { msgBrief, msgCancel, msgCars, msgInvite, msgPay, msgSquad, msgTeams } from "../src/domain/messages";
 import { estShare, billOf } from "../src/domain/money";
 import { KINDS } from "../src/domain/types";
@@ -31,7 +34,7 @@ describe("şema v3 → v4", () => {
   const s = migrate(v3);
   it("güncel sürüme taşınır, eski maçlar halı saha olur", () => {
     expect(s.v).toBe(SCHEMA_VERSION);
-    expect(SCHEMA_VERSION).toBe(9);
+    expect(SCHEMA_VERSION).toBe(10);
     const m = s.matches[0];
     expect(m.kind).toBe("football");
     expect(m.lockH).toBe(24);
@@ -205,6 +208,46 @@ describe("hazırlık listesi ve ön anlaşmalar", () => {
     expect(agreeValue(m, "fmt")).toBeTruthy();
     expect(kindOf(m).score).toBe("sets");
     expect(kindOf(match("k", { kind: "kiraathane" })).teams).toBe("tables");
+  });
+});
+
+describe("tenis türü (Bölüm 22)", () => {
+  const book = parseRules(readFileSync(new URL("../KURALLAR.md", import.meta.url), "utf8"));
+  const ids = new Set(book.sections.flatMap((s) => s.items.map((i) => i.id)));
+
+  it("her türün hazırlık, kapanış, anlaşma ve brifing maddeleri kural kitabında var", () => {
+    for (const k of KINDS) {
+      const d = KIND_DEFS[k];
+      const refs = [...d.checks, ...d.post, ...d.agree, ...d.brief].map((x) => x.rule);
+      expect(refs.filter((r) => !ids.has(r)), k).toEqual([]);
+      for (const sec of d.sections) expect(book.sections.some((s) => s.num === sec), k + " " + sec).toBe(true);
+    }
+  });
+
+  it("tenis: Bölüm 15 ve 22; varsayılan çiftler ve 3 sette 2; brifing 22.1–22.8'i anlatır", () => {
+    const d = KIND_DEFS.tennis;
+    expect(d.sections).toEqual(["15", "22"]);
+    expect([d.teams, d.score, d.physical]).toEqual(["draw", "sets", true]);
+    const m = match("t", { kind: "tennis" });
+    expect([agreeValue(m, "fmt"), agreeValue(m, "sets")]).toEqual(["2", "bo3"]);
+    expect(pendingAgreements(m)).toEqual([]);
+    expect(d.brief.map((b) => b.rule)).toEqual(expect.arrayContaining(["22.1", "22.3", "22.4", "22.5", "22.6", "22.7", "22.8", "15.6", "15.7"]));
+    expect(d.post.map((c) => c.rule)).toEqual(["22.8", "15.4"]);
+    setLang("tr");
+    const brief = msgBrief(state(roster(2), [m]), m);
+    expect(brief).toContain("6-6'da tie-break");
+    expect(brief).toContain("(22.4)");
+  });
+
+  it("tekler: kura yok, taraflar katılımcılar; çiftlerde kura takımları", () => {
+    const s = state(roster(4));
+    const m = allIn(match("t", { kind: "tennis", agree: { fmt: "1" } }), ["p0", "p1", "p2", "p3"]);
+    m.draw = { game: "teams", size: 2, pairs: false, groups: [["p0", "p1"], ["p2", "p3"]] };
+    expect(tennisSingles(m)).toBe(true);
+    expect(pickSides(s, m)).toEqual({ groups: [["p0"], ["p1"], ["p2"], ["p3"]], teams: false });
+    m.agree.fmt = "2";
+    expect(tennisSingles(m)).toBe(false);
+    expect(pickSides(s, m)).toEqual({ groups: [["p0", "p1"], ["p2", "p3"]], teams: true });
   });
 });
 

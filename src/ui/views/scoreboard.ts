@@ -8,7 +8,7 @@ import { store } from "../../app/store";
 import type { Game, Match } from "../../domain/types";
 import { esc } from "../../domain/text";
 import { getP } from "../../domain/lineup";
-import { replay, type Side } from "../../domain/scoring";
+import { isMatchTiebreak, replay, scoreLine, type Side } from "../../domain/scoring";
 import { teamColor, teamName, onColor } from "../../domain/teamstyle";
 import { showModal, updateModal } from "../modal";
 import { sheetHead } from "../sheets";
@@ -44,13 +44,53 @@ function ruleOf(m: Match, g: Game): string {
   if (m.kind === "volleyball") return "18.2";
   if (m.kind === "footvolley") return "19.5";
   if (m.kind === "tabletennis") return "20.3";
+  if (m.kind === "tennis") return "22.3";
   return "";
+}
+
+/** Tenis maç formatı: "3 sette 2 · 6 oyunluk setler · 6-6'da tie-break" (Kural 22.3–22.4). */
+export function tennisCfgText(g: Pick<Game, "cfg">): string {
+  const c = g.cfg;
+  const parts = [c.bestOf > 1 ? t("tnBestOf", { n: c.bestOf, w: Math.ceil(c.bestOf / 2) }) : t("tnOneSet"), t(c.to === 4 ? "tnGames4" : "tnGames", { g: c.to })];
+  if (isMatchTiebreak(c, c.bestOf - 1)) parts.push(t("tnMatchTbCfg", { n: c.last }));
+  return parts.join(" · ");
+}
+
+/**
+ * Tenis maçı: set skorları maç sonunda girilir (Kural 22.3–22.4). Oynanmayan set boş kalır;
+ * süre biterse yarım set yazılır ve kazanan elle seçilir.
+ */
+function tennisBody(m: Match, g: Game): string {
+  const st = replay(g);
+  const n = Math.max(1, g.cfg.bestOf);
+  const rows: [number, number][] = [...st.sets, ...(st.cur[0] || st.cur[1] ? [st.cur] : [])];
+  const nameA = sideLabel(m, g.a), nameB = sideLabel(m, g.b);
+  let h = '<div data-sb="' + esc(g.id) + '">' + sheetHead(g.label || t("scoreboard"));
+  h += '<p class="small muted tight">' + esc(tennisCfgText(g)) + " " + ruleChip("22.3") + "</p>";
+  if (st.done && (st.win === "a" || st.win === "b")) {
+    h += '<div class="champ"><span class="champ-ic">' + IC.trophy + '</span><div class="minw0"><span class="champ-k">' + esc(t("winner")) + (scoreLine(g) ? " · " + esc(scoreLine(g)) : "") + '</span><b class="champ-n">' + esc(st.win === "a" ? nameA : nameB) + "</b></div></div>";
+  }
+  h += '<div class="tn-grid"><span></span><b class="tn-n" title="' + esc(nameA) + '">' + esc(nameA) + '</b><b class="tn-n" title="' + esc(nameB) + '">' + esc(nameB) + "</b>";
+  for (let i = 0; i < n; i++) {
+    const label = isMatchTiebreak(g.cfg, i) ? t("tnMatchTb") : t("setN", { n: i + 1 });
+    const r = rows[i];
+    const inp = (x: Side) => '<input type="number" class="tn-in" id="tn-' + x + "-" + i + '" inputmode="numeric" pattern="[0-9]*" min="0" max="99" value="' + (r ? r[x === "a" ? 0 : 1] : "") + '" aria-label="' + esc(label + " – " + (x === "a" ? nameA : nameB)) + '">';
+    h += '<span class="tn-l">' + esc(label) + "</span>" + inp("a") + inp("b");
+  }
+  h += "</div>";
+  h += '<p class="small muted tight">' + esc(t("tnEnterHint")) + "</p>";
+  h += '<div class="row nowrap mt"><button type="button" class="btn grow" data-a="ptUndo" data-id="' + esc(g.id) + '"' + (g.pts.length || g.win ? "" : " disabled") + ">" + IC.undo + esc(t("undo")) + "</button>" +
+    '<button type="button" class="btn primary grow" data-a="tnSave" data-id="' + esc(g.id) + '">' + IC.check + esc(t("tnSave")) + "</button></div>";
+  if (st.done) h += '<button type="button" class="btn block mt-s" data-a="closeModal">' + esc(t("done")) + "</button>";
+  else h += '<details class="mt"><summary class="small">' + esc(t("tnEndManually")) + '</summary><div class="row mt-s"><button type="button" class="btn sm" data-a="ptEnd" data-id="' + esc(g.id) + '" data-w="a">' + esc(t("winnerIs", { n: nameA })) + '</button><button type="button" class="btn sm" data-a="ptEnd" data-id="' + esc(g.id) + '" data-w="b">' + esc(t("winnerIs", { n: nameB })) + "</button></div></details>";
+  return h + "</div>";
 }
 
 function body(id: string): string {
   const f = findGame(id);
   if (!f) return sheetHead(t("scoreboard")) + '<p class="muted">' + esc(t("notFound")) + "</p>";
   const { m, g } = f;
+  if (g.type === "tennis") return tennisBody(m, g);
   const st = replay(g);
   const panel = (x: Side) => {
     const ids = x === "a" ? g.a : g.b;

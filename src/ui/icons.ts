@@ -48,6 +48,7 @@ export const IC = {
   crosshair: svg('<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="1.6"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/>'),
   volley: svg('<circle cx="12" cy="12" r="9"/><path d="M12 3c-1.5 4-1.2 7.5 0 9M12 12c3.8 1.4 6.7.9 8.6-.9M12 12c-2.6 3.2-5.8 4.6-8.4 4.4M6.2 5.2C9 6.6 11 9 12 12M17.6 19.1C17 15.9 15 13.4 12 12"/>', 1.7),
   footvolley: svg('<path d="M2.5 15.5h19"/><path d="M4 15.5V21M20 15.5V21"/><path d="M4 18.2h16" stroke-dasharray="1.5 2.2"/><circle cx="12" cy="7" r="4"/><path d="M12 3.4l1.6 2.2-.6 2.4h-2l-.6-2.4z"/>', 1.7),
+  tennis: svg('<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6c3.4 3.5 3.4 9.3 0 12.8M18.4 5.6c-3.4 3.5-3.4 9.3 0 12.8"/>', 1.8),
   paddle: svg('<circle cx="9.5" cy="9.5" r="6.5"/><path d="M14.2 14.2l5.5 5.5"/><circle cx="19" cy="5" r="1.8"/>'),
   dice: svg('<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/>'),
   flag: svg('<path d="M5 21V4"/><path d="M5 4.5h11.5l-2.2 4 2.2 4H5"/>'),

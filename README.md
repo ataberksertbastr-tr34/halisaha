@@ -1,7 +1,7 @@
 # Predators · Organizatör
 
 Predators grubunun haftalık halı saha maçlarını ve diğer etkinliklerini
-(paintball, airsoft, voleybol, ayak tenisi, masa tenisi, kıraathane ve
+(paintball, airsoft, voleybol, ayak tenisi, masa tenisi, tenis, kıraathane ve
 diğerleri) organize etmek için telefonun ana ekranına kurulan, **internetsiz de
 çalışan** uygulama: kadro, yedek listesi, takımlar ve kura, skor tabelası,
 ödemeler, kasa, disiplin, duyurular, istatistikler ve
@@ -276,19 +276,24 @@ Eşitleme açıksa veriler bulutta da durur; yine de arada bir yedek almak iyidi
 **Her şey**
 
 - **Etkinlikler (Kısım 3):** "+ Yeni etkinlik" ile halı saha, paintball,
-  airsoft, voleybol, ayak tenisi, masa tenisi, kıraathane ya da diğer etkinlik.
+  airsoft, voleybol, ayak tenisi, masa tenisi, tenis, kıraathane ya da diğer etkinlik.
   Her türün kontenjanı, katılım kesinleşme süresi (Kural 15.3), hazırlık listesi
   (maske, krono, brifing, ön ödeme…), yönetmeliğin "önceden anlaşılır" dediği
-  konular (Kural 3.5, 4.1, 6.2, 16.6, 17.5, 18.2, 19.1, 20.7, 21.4…), brifing
+  konular (Kural 3.5, 4.1, 6.2, 16.6, 17.5, 18.2, 19.1, 20.7, 21.4, 22.2–22.3…), brifing
   mesajı ve araç paylaşımı
   (yakıt/geçiş kişi başı, Kural 15.8) var.
 - **Sonuçlar türe göre:** halı sahada maç saati (60 dk / 2×30, devre arası ve
   kaleci değişimi hatırlatması; "2 golde bir" anlaşıldıysa gol yiyen takıma
   kaleci değişimi hatırlatması, Kural 3.5), gol ve maçın oyuncusu; paintball/airsoft'ta
   raunt sayacı; voleybol, ayak tenisi ve masa tenisinde servis takipli
-  skorbord (25-25-15, 2 fark, 11'lik oyunlar, 10-10 sonrası servis); kıraathanede
-  masa sonuçları ve tavla (mars 2 sayı).
-- **Kura:** ayak tenisi tekli/çiftli/üçlü dengeli takım kurası, masa tenisi
+  skorbord (25-25-15, 2 fark, 11'lik oyunlar, 10-10 sonrası servis); tenis
+  maçının set skorları maç bitince girilir (6-4, 3-6, 7-6; Kural 22.3–22.4): set
+  6 oyun ve 2 fark, 7-5 ya da tie-break ile 7-6, kısa sette 4 oyun, istenirse
+  üçüncü set yerine 10 sayılık maç tie-break'i; kurala uymayan skor hangi set
+  olduğu söylenerek geri çevrilir, süre biterse yarım set yazılıp kazanan elle
+  seçilir; kıraathanede masa sonuçları ve tavla (mars 2 sayı).
+- **Kura:** ayak tenisi tekli/çiftli/üçlü ve tenis çiftleri için dengeli
+  takım kurası (tenis teklerinde kura yok, maç iki oyuncu seçilerek açılır), masa tenisi
   "kazanan kalır" sırası (üst üste sınır), kıraathane masa ve eş kurası
   (okey, 101, batak, king, pişti, tavla).
 - **Turnuva (Kural 20.1):** masa tenisinde (tekler/çiftler) ve ayak tenisinde
