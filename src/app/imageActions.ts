@@ -6,10 +6,11 @@ import { store, today, ui } from "./store";
 import type { Match } from "../domain/types";
 import { currentMatch, getMatch } from "../domain/lineup";
 import { squadCard } from "../domain/squadcard";
-import { posterCard, teamCard } from "../domain/matchcards";
+import { planCard, posterCard, teamCard } from "../domain/matchcards";
 import { squadPng } from "../ui/squadImage";
 import { teamsPng } from "../ui/teamImage";
 import { posterPng } from "../ui/posterImage";
+import { planPng } from "../ui/planImage";
 import { downloadImage, openImageSheet, pendingImage, type PendingImage } from "../ui/views/imagesheet";
 import { sentIf } from "./handlers";
 
@@ -34,6 +35,12 @@ registerActions({
     const card = teamCard(store.s, m);
     if (!card.ready) return;
     void openImageSheet({ title: t("imgTeamsOpen"), hint: t("imgTeamsHint"), file: card.file, mid: m.id, sent: "teams", render: () => teamsPng(card) });
+  },
+  imgPlan: (ds) => {
+    const m = matchOf(ds);
+    const card = m ? planCard(store.s, m) : null;
+    if (!m || !card) return;
+    void openImageSheet({ title: t("imgPlanOpen"), hint: t("imgPlanHint"), file: card.file, mid: m.id, sent: "plan", render: () => planPng(card) });
   },
   imgPoster: (ds) => {
     const m = matchOf(ds);

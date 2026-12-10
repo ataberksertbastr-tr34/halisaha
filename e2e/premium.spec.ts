@@ -301,6 +301,12 @@ test("tenis kort sırası: bekleyenlerle eşit kort süresi, kısa set ve payla�
   expect(shared).toContain("4-2 ✓");
   expect(shared).toContain("Bekler:");
   expect(shared).toContain("(Kural 22.2)");
+  // Kort sırası görseli cihazda çizilir
+  await page.locator('[data-a="imgPlan"]').click();
+  await expect(page.locator("#modal #sheet-title")).toHaveText("Kort sırası görseli");
+  await expect(page.locator("#sq-img")).toBeVisible();
+  expect(await page.locator("#sq-img").evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBe(1080);
+  await page.locator('#modal [data-a="closeModal"]').last().click();
   // Sonuç bölümü kalan maçları sayar
   await page.locator('#tabs [data-v="match"]').click();
   await expect(page.locator(".section", { hasText: "Kort sırasında" })).toContainText("Kort sırasında 4 maç kaldı.");

@@ -11,6 +11,9 @@ import { tennisRows, tennisTable, tennisTally } from "../src/domain/stats";
 import { makeBracket, resolveBracket, setPick } from "../src/domain/bracket";
 import { setLang } from "../src/i18n";
 import type { Game, Match, State } from "../src/domain/types";
+import { makePlan, planGameCfg, slotId } from "../src/domain/courtplan";
+import { planCard } from "../src/domain/matchcards";
+import { layoutRounds } from "../src/ui/planImage";
 import { allIn, match, player, state } from "./helpers/factory";
 
 const players = [player("a", "Ali Deneme"), player("b", "Berk Deneme"), player("c", "Cem Deneme"), player("d", "Doğa Deneme"), player("e", "Ece Deneme")];
@@ -128,5 +131,47 @@ describe("tenis sayımı ve tablosu (Kural 22.3–22.4)", () => {
     played(m, ["g1"], ["a"], ["6-1", "6-1"]);
     expect(tennisRows(s, [m]).map((r) => r.name)).toEqual(["Misafir Deneme", "Ali Deneme"]);
     expect(tennisTable(s).map((r) => r.name)).toEqual(["Ali Deneme"]);
+  });
+});
+
+/** Sabit sıralı rastgelelik: plan her çalıştırmada aynı çıkar. */
+function seq(seed = 1): () => number {
+  let x = seed;
+  return () => ((x = (x * 16807) % 2147483647) - 1) / 2147483646;
+}
+
+describe("kort sırası görseli (Kural 22.2)", () => {
+  it("plan yoksa görsel yok; varsa turlar, saatler, bekleyenler ve bitmiş maçın skoru", () => {
+    const { s, m } = mk({ org: "rot" });
+    expect(planCard(s, m)).toBeNull();
+    m.plan = makePlan(["a", "b", "c", "d", "e"], () => 3, 1, 2, 5, 24, seq());
+    const x = m.plan.rounds[0].m[0];
+    const g = played(m, x.a, x.b, ["4-2"]);
+    g.cfg = planGameCfg(m.plan, g.cfg);
+    g.slot = slotId(0, 0);
+    const c = planCard(s, m)!;
+    expect(c).toMatchObject({ kicker: "Tenis · 1 kort · 5 tur × 24 dk", title: "Kort sırası", day: "Cumartesi", date: "17 Ekim", time: "19:00", venue: "Deneme Tenis Kulübü", file: "kort-sirasi-2026-10-17.png" });
+    expect(c.foot).toBe("Herkes 4 tur oynar · tek kısa set, 4 oyun · Kural 22.2");
+    expect(c.rounds.map((r) => [r.head, r.time])).toEqual([["1. tur", "19:00"], ["2. tur", "19:24"], ["3. tur", "19:48"], ["4. tur", "20:12"], ["5. tur", "20:36"]]);
+    expect(c.rounds.every((r) => /^Bekler: \S+$/.test(r.rest) && r.matches.length === 1 && r.matches[0].court === "")).toBe(true);
+    expect(c.rounds[0].matches[0]).toMatchObject({ score: "4-2", win: "a" });
+    expect(c.rounds[0].matches[0].a).toMatch(/^\S+ & \S+$/);
+    expect(c.rounds[1].matches[0]).toMatchObject({ score: "", win: null });
+    expect(JSON.stringify(c.rounds)).not.toContain("Deneme");
+  });
+
+  it("birden çok kortta kort adı yazılır", () => {
+    const { s, m } = mk({ org: "rot", fmt: "1", courts: "2" });
+    m.plan = makePlan(["a", "b", "c", "d", "e"], () => 3, 2, 1, 4, 30, seq());
+    expect(planCard(s, m)!.rounds[0].matches.map((x) => x.court)).toEqual(["1. kort", "2. kort"]);
+  });
+
+  it("yerleşim: sığan turların hepsi; sığmayanlar özetlenir, satır en az 24 piksel", () => {
+    const r = (n: number, rest: boolean) => ({ head: "", time: "", rest: rest ? "Bekler: X" : "", matches: Array.from({ length: n }, () => ({ court: "", a: "", b: "", score: "", win: null })) });
+    expect(layoutRounds(Array.from({ length: 5 }, () => r(1, true)), 560)).toEqual({ k: 5, lineH: 50 });
+    expect(layoutRounds(Array.from({ length: 5 }, () => r(2, true)), 560)).toEqual({ k: 5, lineH: (560 - 4 * 12) / 15 });
+    const many = layoutRounds(Array.from({ length: 12 }, () => r(2, true)), 560);
+    expect(many.k).toBeLessThan(12);
+    expect(many.lineH).toBeGreaterThanOrEqual(24);
   });
 });

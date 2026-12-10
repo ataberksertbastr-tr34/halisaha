@@ -168,6 +168,7 @@ function planView(m: Match): string {
       if (r.rest.length) h += '<p class="small muted plan-rest">' + esc(t("planRest", { n: r.rest.map(nm).join(", ") })) + "</p>";
     });
     h += '<button type="button" class="btn primary block mt" data-a="planShare">' + IC.share + esc(t("planShare")) + "</button>";
+    h += '<button type="button" class="btn block ghost mt-s" data-a="imgPlan">' + IC.image + esc(t("imgPlanOpen")) + "</button>";
   }
   return h + "</section>" + resultsList(m);
 }
