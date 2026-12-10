@@ -8,7 +8,7 @@
  *  - Daha yeni bir uygulamadan gelen yedek reddedilir (veri kaybını önlemek için).
  */
 import { defaults, SCHEMA_VERSION } from "./schema";
-import type { Att, Bracket, Car, Draw, Expense, ExtraCharge, Field, Game, GameType, Infraction, Kind, LogEntry, LogEv, Match, PairRule, Payment, Player, Pos, Queue, Sanction, Sheet, Side, State } from "./types";
+import type { Att, Bracket, Car, CourtPlan, Draw, Expense, ExtraCharge, Field, Game, GameType, Infraction, Kind, LogEntry, LogEv, Match, PairRule, Payment, Player, Pos, Queue, Sanction, Sheet, Side, State } from "./types";
 import { KINDS } from "./types";
 import { payersOf, shareOf } from "./money";
 import { clampRating, uid } from "./text";
@@ -227,6 +227,17 @@ function v9to10(s: Raw): Raw {
   return s;
 }
 
+/**
+ * v10 → v11 (tenis kort sırası, Kural 22.2):
+ *  - Etkinliğe "plan" (turlar, kortlar, bekleyenler), oyuna "slot" (turdaki yeri) eklendi.
+ *    Eski veride değişecek bir şey yok.
+ *  - Sürüm yine de artar: v10 uygulaması tanımadığı alanları temizliğe takıp siliyordu;
+ *    v11 veriyi görünce "Önce güncelle" der, kort sırası eski bir cihazla eşitlenirken kaybolmaz.
+ */
+function v10to11(s: Raw): Raw {
+  return s;
+}
+
 /** Sürüm N'den N+1'e geçiş adımları (v1→v2 yukarıdaki legacyV1toV2'dir). */
 const STEPS: Record<number, (s: Raw) => Raw> = {
   2: v2to3,
@@ -237,6 +248,7 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   7: v7to8,
   8: v8to9,
   9: v9to10,
+  10: v10to11,
 };
 
 function detectVersion(s: Raw): number {
@@ -262,6 +274,15 @@ function normBracket(b: Raw): Bracket {
     }
   }
   return { seeds, picks };
+}
+
+function normPlan(p: Raw): CourtPlan {
+  const ids = (x: Raw): string[] => arr(x).map(str).filter(Boolean);
+  const rounds = arr(p.rounds).filter(isObj).map((r: Raw) => ({
+    m: arr(r.m).filter(isObj).map((x: Raw) => ({ a: ids(x.a), b: ids(x.b) })).filter((x: { a: string[]; b: string[] }) => x.a.length && x.b.length),
+    rest: ids(r.rest),
+  }));
+  return { courts: Math.max(1, Math.round(num(p.courts, 1))), slot: Math.max(1, Math.round(num(p.slot, 20))), size: num(p.size) === 2 ? 2 : 1, rounds };
 }
 
 /**
@@ -379,6 +400,7 @@ export function normalize(s: Raw): State {
           pts: arr(g.pts).map(str).filter((p: string) => /^[ab]\d?$/.test(p) || /^s\d{1,2}-\d{1,2}$/.test(p)), first: g.first === "b" ? "b" : "a", done: !!g.done, at: str(g.at),
         };
         if (g.win === "a" || g.win === "b" || g.win === "d") out.win = g.win;
+        if (typeof g.slot === "string" && /^\d+-\d+$/.test(g.slot)) out.slot = g.slot;
         return out;
       }),
       ...(isObj(m.draw) ? { draw: { game: str(m.draw.game), size: Math.max(1, Math.round(num(m.draw.size, 2))), pairs: !!m.draw.pairs, groups: arr(m.draw.groups).map(ids) } as Draw } : { draw: undefined }),
@@ -391,6 +413,7 @@ export function normalize(s: Raw): State {
         ...(x.gid ? { gid: str(x.gid) } : {}),
       })).filter((x: Sheet) => x.seats.length >= 2),
       ...(isObj(m.bracket) && Array.isArray(m.bracket.seeds) ? { bracket: normBracket(m.bracket) } : { bracket: undefined }),
+      ...(isObj(m.plan) && Array.isArray(m.plan.rounds) ? { plan: normPlan(m.plan) } : { plan: undefined }),
       ...(isObj(m.corners) ? { corners: { a: Math.max(0, Math.round(num(m.corners.a))), b: Math.max(0, Math.round(num(m.corners.b))) } } : { corners: undefined }),
       log: arr(m.log).filter(isObj).map((x: Raw): LogEntry => {
         const out: LogEntry = { id: str(x.id) || uid(), at: num(x.at), pid: str(x.pid), ev: (LOG_OK.has(x.ev) ? x.ev : "clear") as LogEv };
@@ -408,6 +431,7 @@ export function normalize(s: Raw): State {
     if (!m.queue) delete m.queue;
     if (!m.clock) delete m.clock;
     if (!m.bracket) delete m.bracket;
+    if (!m.plan) delete m.plan;
     if (!m.corners) delete m.corners;
     return m;
   });

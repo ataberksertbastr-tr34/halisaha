@@ -12,9 +12,9 @@ import { KINDS } from "../domain/types";
 import { active, currentMatch, getMatch, getP } from "../domain/lineup";
 import { makeEvent } from "../domain/schedule";
 import { applyFixed, blockedFor } from "../domain/roster";
-import { agreeValue, isFootball, L } from "../domain/kinds";
+import { agreeValue, isFootball, L, tennisSingles } from "../domain/kinds";
 import { newCar, seatsLeft } from "../domain/cars";
-import { addPoint, newGame, other, replay, resultGame, scoreLine as scoreLineOf, setTennisSets, undoPoint, winnerOf, type Side } from "../domain/scoring";
+import { addPoint, newGame, other, presetFor, replay, resultGame, scoreLine as scoreLineOf, setTennisSets, undoPoint, winnerOf, type Side } from "../domain/scoring";
 import { drawTables, drawTeams, partners, pickSides, queueResult, startQueue, syncQueue, tableGame } from "../domain/draw";
 import { addInfraction, decisionText, pendingDecisions, pendingText, removeInfraction, snoozePending, suggest, violation } from "../domain/discipline";
 import { openShareSheet } from "../ui/views/templates";
@@ -34,6 +34,8 @@ import { toast } from "../ui/toast";
 import { elapsed } from "../ui/clock";
 import { makeBracket, resolveBracket, champion, setPick } from "../domain/bracket";
 import { cupSides, roundLabel } from "../ui/views/teams";
+import { capacity, defaultRounds, makePlan, planGame, planGameCfg, planPlays, planWaits, roundOptions, roundStart, slotId } from "../domain/courtplan";
+import { tennisCfgText } from "../ui/views/scoreboard";
 import { leaders, newSheet, parseScore, sheetFor } from "../domain/sheet";
 import { openSheet, refreshSheet, sheetTarget } from "../ui/views/sheet";
 import { dayName } from "../domain/messages";
@@ -481,7 +483,7 @@ registerActions({
     if (!bm || !bm.a || !bm.b) return;
     if (bm.gid) return openScoreboard(bm.gid);
     const label = roundLabel(rounds.length, bm.r) + (rounds.length - bm.r > 1 ? " " + (bm.i + 1) : "");
-    const g = newGame(m, "sets", bm.a, bm.b, label, today());
+    const g = newGame(m, m.kind === "tennis" ? "tennis" : "sets", bm.a, bm.b, label, today());
     m.games.push(g);
     setPick(m.bracket, bm, { gid: g.id, win: null });
     commit();
@@ -503,7 +505,59 @@ registerActions({
       });
       if (lines.length) txt += "\n" + roundLabel(rounds.length, r) + "\n" + lines.join("\n") + "\n";
     }
-    shareText(txt.trim() + "\n\n(" + t("ruleN", { n: "20.1" }) + ")");
+    shareText(txt.trim() + "\n\n(" + t("ruleN", { n: m.kind === "tennis" ? "22.2" : "20.1" }) + ")");
+  },
+  /* ---------- tenis kort sırası (Kural 22.1–22.2) ---------- */
+  planMake: () => {
+    const m = cur();
+    if (!m) return;
+    const S = store.s;
+    const ids = active(S, m);
+    const size = tennisSingles(m) ? 1 : 2;
+    const courts = Number(agreeValue(m, "courts")) || 1;
+    const opts = roundOptions(ids.length, courts, size, Number(agreeValue(m, "hours")) || 120);
+    if (!opts.length) return toast(t("planNeed", { k: 2 * size }));
+    const want = Number(val("#plan-r")) || defaultRounds(opts, ids.length > capacity(ids.length, courts, size).play);
+    const o = opts.find((x) => x.rounds === want) || opts[0];
+    mutate(m.plan ? t("drawDone") : t("planMade"), () => {
+      m.plan = makePlan(ids, (id) => getP(S, m, id)?.rating || 3, courts, size, o.rounds, o.slot);
+    });
+  },
+  planPlay: (ds) => {
+    const m = cur();
+    if (!m || !m.plan) return;
+    const r = Number(ds.r), i = Number(ds.i);
+    const x = m.plan.rounds[r]?.m[i];
+    if (!x) return;
+    const had = planGame(m, r, i);
+    if (had) return openScoreboard(had.id);
+    const g = newGame(m, "tennis", x.a, x.b, t("planGameLabel", { r: r + 1, c: i + 1 }), today());
+    g.cfg = planGameCfg(m.plan, g.cfg);
+    g.slot = slotId(r, i);
+    m.games.push(g);
+    commit();
+    openScoreboard(g.id);
+  },
+  planShare: () => {
+    const m = cur();
+    if (!m || !m.plan || !m.plan.rounds.length) return;
+    const p = m.plan;
+    const nm = (ids: string[]) => ids.map((id) => first(m, id)).join(" & ");
+    const vals = [...planPlays(p).values()];
+    const mn = Math.min(...vals), mx = Math.max(...vals);
+    let txt = "🎾 " + t("planShareHead", { e: eventTitle(m), d: dayName(m.date) + " " + ddmm(m.date) }) + "\n";
+    txt += t("planMeta", { c: p.courts, r: p.rounds.length, s: p.slot }) + " · " + (mn === mx ? t("planEach", { n: mn }) : t("planEachUneven", { a: mn, b: mx })) + "\n";
+    txt += (planWaits(p) ? t("planShortFmt") : t("planAgreedFmt", { f: tennisCfgText({ cfg: presetFor(m, "tennis") }) })) + "\n";
+    p.rounds.forEach((r, ri) => {
+      txt += "\n" + t("planRoundN", { n: ri + 1, t: roundStart(m, p, ri) }) + "\n";
+      r.m.forEach((x, i) => {
+        const g = planGame(m, ri, i);
+        const w = g ? winnerOf(g) : null;
+        txt += "• " + t("courtN", { n: i + 1 }) + ": " + nm(x.a) + " – " + nm(x.b) + (g && (w === "a" || w === "b") ? " " + scoreLineOf(g) + " ✓ " + nm(w === "a" ? x.a : x.b) : "") + "\n";
+      });
+      if (r.rest.length) txt += t("planRest", { n: r.rest.map((id) => first(m, id)).join(", ") }) + "\n";
+    });
+    shareText(txt.trim() + "\n\n(" + t("ruleN", { n: "22.2" }) + ")");
   },
   /* ---------- sakatlık (Kural 8.3, 15.6) ---------- */
   injured: (ds) => {

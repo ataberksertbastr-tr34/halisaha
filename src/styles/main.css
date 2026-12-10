@@ -899,6 +899,7 @@ input[type=number].tn-in { min-height: 48px; text-align: center; font-family: va
 .sb-alert.calm { animation: none; color: var(--ink); }
 .tn-change { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .tn-change svg { width: 20px; height: 20px; flex: none; }
+.plan-rest { margin: 6px 2px 0; }
 .tn-tb { text-align: center; font-weight: 700; font-size: 14px; color: var(--gold-ink); margin: 0 0 8px; }
 
 /* korner serisi (Kural 7.6) */

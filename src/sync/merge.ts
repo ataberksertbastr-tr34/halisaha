@@ -47,11 +47,12 @@ const SET_PATHS = new Set(["skipped", "matches.*.order", "players.*.bank"]);
 /**
  * Çatışmada bütün olarak alınan nesneler: alanları birbirine bağlı anlık görüntüler
  * (iki takım listesi, donmuş ödeme listesi, kura, masa sırası, maç saati, korner serisi,
- * tek bir masanın puan cetveli). Yarısı bir cihazdan yarısı diğerinden gelirse tutarsız olurlar.
+ * tek bir masanın puan cetveli, tenis kort sırası; kort sırasındaki maçlar oyun listesinde
+ * kendi kimlikleriyle birleşir). Yarısı bir cihazdan yarısı diğerinden gelirse tutarsız olurlar.
  * Puan cetvelleri masa masa (id), turnuva kararları maç maç birleşir; turnuva kararı eşleşmenin
  * imzasını taşıdığından tablo yeniden kurulduysa eski karar kendiliğinden geçersiz sayılır.
  */
-const UNIT_PATHS = new Set(["matches.*.teams", "matches.*.bill", "matches.*.draw", "matches.*.queue", "matches.*.clock", "matches.*.corners", "matches.*.sheets.*"]);
+const UNIT_PATHS = new Set(["matches.*.teams", "matches.*.bill", "matches.*.draw", "matches.*.queue", "matches.*.clock", "matches.*.corners", "matches.*.sheets.*", "matches.*.plan"]);
 
 const isObj = (x: unknown): x is Obj => !!x && typeof x === "object" && !Array.isArray(x);
 const isPrim = (x: unknown) => x === null || (typeof x !== "object" && typeof x !== "function");

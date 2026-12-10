@@ -12,7 +12,8 @@ import { isOpen, store, today } from "../../app/store";
 import type { Game, Match } from "../../domain/types";
 import { esc } from "../../domain/text";
 import { active, getP, lineup } from "../../domain/lineup";
-import { agreeValue, isCup, isFootball, kindOf, L, postProgress, tennisSingles } from "../../domain/kinds";
+import { agreeValue, isCup, isFootball, kindOf, L, postProgress, tennisRotation, tennisSingles } from "../../domain/kinds";
+import { planGame } from "../../domain/courtplan";
 import { champion, playable, resolveBracket } from "../../domain/bracket";
 import { sheetFor } from "../../domain/sheet";
 import { checkRow } from "./prep";
@@ -157,6 +158,8 @@ function setsScore(m: Match): string {
     if (tally) h += '<div class="tally"><span>' + esc(teamName(S, "a")) + "</span><b>" + tally.a + " – " + tally.b + "</b><span>" + esc(teamName(S, "b")) + "</span></div>";
     if (m.teams.a.length && m.teams.b.length) h += '<button type="button" class="btn primary block" data-a="newGame" data-mode="teams">' + IC.scoreboard + esc(t("startMatchAB", { a: teamName(S, "a"), b: teamName(S, "b") })) + "</button>";
     else h += '<button type="button" class="btn block" data-a="goTeams">' + esc(t("buildTeamsFirst")) + "</button>";
+  } else if (tennisRotation(m)) {
+    h += planSummary(m);
   } else if (tennisSingles(m)) {
     h += '<button type="button" class="btn primary block" data-a="newGamePick">' + IC.scoreboard + esc(t("tnNewMatch")) + "</button>";
   } else if (k.teams === "draw" || (m.kind === "tabletennis" && agreeValue(m, "mode") === "double")) {
@@ -169,6 +172,18 @@ function setsScore(m: Match): string {
   const games = m.games.slice().reverse();
   if (games.length) h += '<ul class="games mt">' + games.map((g) => gameRow(m, g)).join("") + "</ul>";
   return h;
+}
+
+/** Tenis kort sırası özeti (Kural 22.2): kalan maç sayısı ve plana geçiş. */
+function planSummary(m: Match): string {
+  const p = m.plan;
+  if (!p || !p.rounds.length) return '<button type="button" class="btn primary block" data-a="goTeams">' + IC.queue + esc(t("planMake")) + "</button>";
+  let left = 0;
+  p.rounds.forEach((r, ri) => r.m.forEach((_, i) => {
+    const g = planGame(m, ri, i);
+    if (!g || !replay(g).done) left++;
+  }));
+  return '<p class="small muted tight">' + esc(t("planLeft", { n: left })) + '</p><button type="button" class="btn' + (left ? " primary" : "") + ' block" data-a="goTeams">' + IC.queue + esc(t("planTitle")) + "</button>";
 }
 
 /** Turnuva özeti (sonuç bölümünde): şampiyon ya da sıradaki maç sayısı. */

@@ -276,6 +276,13 @@ export const KIND_DEFS: Record<Kind, KindDef> = {
     ],
     agree: [
       { key: "fmt", rule: "22.2", tr: "Format", en: "Format", def: "2", opts: [{ v: "1", tr: "Tekler", en: "Singles" }, { v: "2", tr: "Çiftler", en: "Doubles" }] },
+      { key: "org", rule: "22.2", tr: "Düzen", en: "Organisation", def: "free", opts: [
+        { v: "free", tr: "Serbest maçlar", en: "Open matches" },
+        { v: "rot", tr: "Kort sırası · herkese eşit süre", en: "Court rotation · equal time" },
+        { v: "cup", tr: "Turnuva · eleme", en: "Knockout tournament" },
+      ] },
+      { key: "courts", rule: "22.1", tr: "Kort", en: "Courts", def: "1", opts: [{ v: "1", tr: "1 kort", en: "1 court" }, { v: "2", tr: "2 kort", en: "2 courts" }, { v: "3", tr: "3 kort", en: "3 courts" }, { v: "4", tr: "4 kort", en: "4 courts" }] },
+      { key: "hours", rule: "22.1", tr: "Kort süresi", en: "Court time", def: "120", opts: [{ v: "60", tr: "1 saat", en: "1 hour" }, { v: "90", tr: "1,5 saat", en: "1.5 hours" }, { v: "120", tr: "2 saat", en: "2 hours" }, { v: "180", tr: "3 saat", en: "3 hours" }] },
       { key: "sets", rule: "22.3", tr: "Maç", en: "Match", def: "bo3", opts: [
         { v: "bo3", tr: "3 sette 2 · 6-6'da tie-break", en: "Best of 3 · tie-break at 6-6" },
         { v: "bo3m", tr: "2 set + maç tie-break'i (10)", en: "2 sets + match tie-break (10)" },
@@ -368,7 +375,9 @@ export function postProgress(m: Pick<Match, "kind" | "checks">): { done: number;
 export const tennisSingles = (m: Pick<Match, "kind" | "agree">): boolean => m.kind === "tennis" && agreeValue(m, "fmt") === "1";
 
 /** Turnuva düzeni seçildi mi (Kural 20.1; ayak tenisi ve masa tenisi). */
-export const isCup = (m: Pick<Match, "kind" | "agree">): boolean => (m.kind === "tabletennis" || m.kind === "footvolley") && agreeValue(m, "org") === "cup";
+export const isCup = (m: Pick<Match, "kind" | "agree">): boolean => (m.kind === "tabletennis" || m.kind === "footvolley" || m.kind === "tennis") && agreeValue(m, "org") === "cup";
+/** Tenis kort sırası (Kural 22.2): kort süresi katılımcılara eşit paylaştırılır. */
+export const tennisRotation = (m: Pick<Match, "kind" | "agree">): boolean => m.kind === "tennis" && agreeValue(m, "org") === "rot";
 
 /** Hazırlık durumu: tamamlanan / toplam (rezervasyon dahil). */
 export function checkProgress(m: Pick<Match, "kind" | "checks" | "reserved">): { done: number; total: number } {

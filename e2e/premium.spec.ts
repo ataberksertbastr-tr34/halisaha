@@ -1,6 +1,6 @@
 /**
  * Premium sürüm: kulüp çubuğu ve maç günü başlığı, masa tenisi turnuvası
- * (Kural 20.1), tenis canlı skor ve set skorları (22.2–22.7), kıraathane puan cetveli (21.1–21.2), korner serisi (7.6),
+ * (Kural 20.1), tenis canlı skor ve set skorları (22.2–22.7), tenis kort sırası ve turnuvası (22.1–22.2), kıraathane puan cetveli (21.1–21.2), korner serisi (7.6),
  * sakatlık (8.3) ve kapanış listesi (3.3, 10.1). 360 px, konsol hatası yok.
  */
 import { expect, type Page } from "@playwright/test";
@@ -208,6 +208,135 @@ test("tenis: çiftler kurası, canlı skor, set skoruyla sonuç, maç tie-break'
   await page.locator('#modal [data-a="closeModal"]').last().click();
   await expect(page.locator(".games li")).toHaveCount(3);
   await noHorizontalScroll(page);
+  expect(errors).toEqual([]);
+});
+
+test("tenis kort sırası: bekleyenlerle eşit kort süresi, kısa set ve paylaşım (Kural 22.1–22.2)", async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { __shared: unknown[] }).__shared = [];
+    navigator.share = async (d?: ShareData) => {
+      (window as unknown as { __shared: unknown[] }).__shared.push(d);
+    };
+  });
+  const errors = watchErrors(page);
+  await importBackupText(page, V2);
+  await newEvent(page, "tennis");
+  await signUp(page, [...CLEAN, "Ali Aslan"]);
+  await page.locator('select[data-f="m.agree"][data-k="org"]').selectOption("rot");
+  await expect(page.locator('select[data-f="m.agree"][data-k="courts"]')).toHaveValue("1");
+  await expect(page.locator('select[data-f="m.agree"][data-k="hours"]')).toHaveValue("120");
+  // Kontenjan 4: beşinci kişi yedekte, kort sırası uyarır
+  await page.locator('#tabs [data-v="teams"]').click();
+  await expect(page.locator("#h-plan")).toHaveText("Kort sırası");
+  await expect(page.locator(".section.cup .warnline")).toContainText("Yedekte 1 kişi");
+  await page.locator('#tabs [data-v="match"]').click();
+  await page.locator('input[data-f="m.cap"]').fill("6");
+  await page.locator('input[data-f="m.cap"]').press("Tab");
+  await page.locator('#tabs [data-v="teams"]').click();
+  await expect(page.locator(".section.cup .warnline")).toHaveCount(0);
+  await expect(page.locator(".section.cup")).toContainText("5 kişi · Çiftler · 1 kort · 2 saat");
+  // 5 kişi, 1 kort çiftler: 5 tur × 24 dk, herkes 4 tur oynar, her tur biri bekler
+  await expect(page.locator("#plan-r")).toHaveValue("5");
+  await expect(page.locator("#plan-r option:checked")).toHaveText("5 tur × 24 dk · herkes 4 tur oynar");
+  await page.locator('[data-a="planMake"]').click();
+  await expect(page.locator("#toast")).toContainText("Kort sırası çıkarıldı");
+  await expect(page.locator(".cup-r")).toHaveCount(5);
+  await expect(page.locator(".cup-r").nth(0)).toHaveText("1. tur · 19:00");
+  await expect(page.locator(".cup-r").nth(1)).toHaveText("2. tur · 19:24");
+  await expect(page.locator(".cup-meta")).toHaveText("1 kort · 5 tur × 24 dk · herkes 4 tur oynar");
+  await expect(page.locator(".section.cup")).toContainText("tek kısa set");
+  const rest = await page.locator(".plan-rest").allTextContents();
+  expect(rest).toHaveLength(5);
+  expect(new Set(rest).size).toBe(5);
+  await expect(page.locator('[data-a="planMake"]')).toHaveAttribute("data-confirm", "1");
+  await noHorizontalScroll(page);
+  expect(await deadZones(page, "kort sırası")).toEqual([]);
+
+  // Turdaki maç tek kısa setle açılır (Kural 22.2)
+  await page.locator('[data-a="planPlay"]').first().click();
+  await expect(page.locator("#modal #sheet-title")).toContainText("1. tur · 1. kort");
+  await expect(page.locator("#modal")).toContainText("Tek set · 4 oyunluk setler, 4-4'te tie-break");
+  await page.locator("#modal details", { hasText: "Set skorlarını elle gir" }).locator("summary").click();
+  await page.locator("#tn-a-0").fill("4");
+  await page.locator("#tn-b-0").fill("2");
+  await page.locator('#modal [data-a="tnSave"]').click();
+  await expect(page.locator("#modal .champ .champ-k")).toContainText("4-2");
+  await page.locator('#modal [data-a="closeModal"]').last().click();
+  await expect(page.locator(".cmatch").first()).toHaveClass(/done/);
+  await expect(page.locator(".cmatch").first().locator(".cm-st")).toHaveText("4-2");
+  // Aynı maça yeniden dokununca yeni oyun açılmaz
+  await page.locator('[data-a="planPlay"]').first().click();
+  await expect(page.locator("#modal .champ")).toBeVisible();
+  await page.locator('#modal [data-a="closeModal"]').last().click();
+
+  await page.locator('[data-a="planShare"]').click();
+  const shared = await page.evaluate(() => {
+    const a = (window as unknown as { __shared: { text: string }[] }).__shared;
+    return a[a.length - 1]?.text || "";
+  });
+  expect(shared).toContain("1 kort · 5 tur × 24 dk · herkes 4 tur oynar");
+  expect(shared).toContain("1. tur · 19:00");
+  expect(shared).toContain("• 1. kort:");
+  expect(shared).toContain("4-2 ✓");
+  expect(shared).toContain("Bekler:");
+  expect(shared).toContain("(Kural 22.2)");
+  // Sonuç bölümü kalan maçları sayar
+  await page.locator('#tabs [data-v="match"]').click();
+  await expect(page.locator(".section", { hasText: "Kort sırasında" })).toContainText("Kort sırasında 4 maç kaldı.");
+  await expect(page.locator(".games li")).toHaveCount(1);
+  await noHorizontalScroll(page);
+  expect(errors).toEqual([]);
+});
+
+test("tenis turnuvası: tekler eleme tablosu, tenis skoru ve şampiyon (Kural 22.2)", async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { __shared: unknown[] }).__shared = [];
+    navigator.share = async (d?: ShareData) => {
+      (window as unknown as { __shared: unknown[] }).__shared.push(d);
+    };
+  });
+  const errors = watchErrors(page);
+  await importBackupText(page, V2);
+  await newEvent(page, "tennis");
+  await signUp(page, CLEAN.slice(0, 3));
+  await page.locator('select[data-f="m.agree"][data-k="fmt"]').selectOption("1");
+  await page.locator('select[data-f="m.agree"][data-k="org"]').selectOption("cup");
+  await page.locator('#tabs [data-v="teams"]').click();
+  await expect(page.locator('[data-a="drawTeams"]')).toHaveCount(0);
+  await page.locator('[data-a="cupStart"]').click();
+  await expect(page.locator(".cup-r")).toHaveCount(2);
+  await expect(page.locator(".cmatch .cm-st", { hasText: "Bay geçti" })).toHaveCount(1);
+  await noHorizontalScroll(page);
+  expect(await deadZones(page, "tenis turnuvası")).toEqual([]);
+  const fill = async (sets: [number, number][]) => {
+    await page.locator("#modal details", { hasText: "Set skorlarını elle gir" }).locator("summary").click();
+    for (let i = 0; i < sets.length; i++) {
+      await page.locator("#tn-a-" + i).fill(String(sets[i][0]));
+      await page.locator("#tn-b-" + i).fill(String(sets[i][1]));
+    }
+    await page.locator('#modal [data-a="tnSave"]').click();
+  };
+  // Yarı final: tenis skor tabelası, anlaşılan format (3 sette 2)
+  await page.locator('[data-a="cupPlay"]').first().click();
+  await expect(page.locator("#modal .tn-side.a")).toBeVisible();
+  await expect(page.locator("#modal")).toContainText("3 sette 2");
+  await fill([[6, 4], [6, 3]]);
+  await expect(page.locator("#modal .champ .champ-k")).toContainText("6-4, 6-3");
+  await page.locator('#modal [data-a="closeModal"]').last().click();
+  await expect(page.locator(".cmatch.done")).toHaveCount(2);
+  // Final
+  await page.locator('[data-a="cupPlay"]').last().click();
+  await fill([[4, 6], [7, 5], [6, 2]]);
+  await page.locator('#modal [data-a="closeModal"]').last().click();
+  await expect(page.locator(".champ .champ-n")).toBeVisible();
+  await page.locator('[data-a="cupShare"]').click();
+  const shared = await page.evaluate(() => {
+    const a = (window as unknown as { __shared: { text: string }[] }).__shared;
+    return a[a.length - 1]?.text || "";
+  });
+  expect(shared).toContain("Şampiyon");
+  expect(shared).toContain("4-6, 7-5, 6-2");
+  expect(shared).toContain("(Kural 22.2)");
   expect(errors).toEqual([]);
 });
 
