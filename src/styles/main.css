@@ -870,6 +870,13 @@ button.cm-btn:active { background: var(--surface-2); }
 .champ-k { display: block; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--gold); }
 .champ-n { display: block; font-family: var(--display); font-weight: 800; font-size: 28px; line-height: 1.05; color: #F7F1E3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* tenis: set skorları (Kural 22.3–22.4) */
+.tn-grid { display: grid; grid-template-columns: minmax(0, 1fr) 82px 82px; gap: 8px 10px; align-items: center; margin: 10px 0 8px; }
+.tn-n { font-size: 13px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tn-l { font-weight: 700; font-size: 14px; }
+input[type=number].tn-in { min-height: 48px; text-align: center; font-family: var(--display); font-weight: 800; font-size: 22px; font-variant-numeric: tabular-nums; padding: 6px; -moz-appearance: textfield; }
+.tn-in::-webkit-outer-spin-button, .tn-in::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
 /* korner serisi (Kural 7.6) */
 .corners { margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); display: grid; gap: 8px; }
 .cr-head { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }

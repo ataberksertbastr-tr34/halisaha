@@ -1,6 +1,6 @@
 /**
  * Premium sürüm: kulüp çubuğu ve maç günü başlığı, masa tenisi turnuvası
- * (Kural 20.1), kıraathane puan cetveli (21.1–21.2), korner serisi (7.6),
+ * (Kural 20.1), tenis set skorları (22.2–22.4), kıraathane puan cetveli (21.1–21.2), korner serisi (7.6),
  * sakatlık (8.3) ve kapanış listesi (3.3, 10.1). 360 px, konsol hatası yok.
  */
 import { expect, type Page } from "@playwright/test";
@@ -96,6 +96,83 @@ test("masa tenisi turnuvası: kura, skor tabelası, tur atlama ve şampiyon (Kur
   // Sonuç bölümünde şampiyon görünür
   await page.locator('#tabs [data-v="match"]').click();
   await expect(page.locator("#h-res ~ .champ, .section .champ")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("tenis: çiftler kurası, set skoruyla sonuç, maç tie-break'i ve tekler (Kural 22.2–22.4)", async ({ page }) => {
+  const errors = watchErrors(page);
+  await importBackupText(page, V2);
+  await page.locator('#tabs [data-v="match"]').click();
+  await page.locator('[data-a="newEvent"]').first().click();
+  const card = page.locator('[data-a="createEvent"][data-v="tennis"]');
+  await expect(card).toContainText("Tenis");
+  await expect(card).toContainText("tie-break");
+  await noHorizontalScroll(page);
+  await card.click();
+  await expect(page.locator("#modal")).toBeHidden();
+  await openResults(page);
+  await signUp(page, CLEAN);
+  await expect(page.locator('select[data-f="m.agree"][data-k="fmt"]')).toHaveValue("2");
+  await expect(page.locator('select[data-f="m.agree"][data-k="sets"]')).toHaveValue("bo3");
+
+  // Çiftler: kura iki takım kurar
+  await page.locator('#tabs [data-v="teams"]').click();
+  await expect(page.locator(".section", { hasText: "Takım kurası" })).toContainText("Çiftler");
+  await page.locator('[data-a="drawTeams"]').click();
+  await expect(page.locator(".dgroup:not(.rest)")).toHaveCount(2);
+  await page.locator('[data-a="newGamePick"]').click();
+  await expect(page.locator("#modal #sheet-title")).toHaveText("Yeni maç");
+  await expect(page.locator("#gp-label")).toHaveValue("1. maç");
+  await expect(page.locator('[data-a="gpServe"]')).toHaveCount(0);
+  await page.locator('[data-a="createGame"]').click();
+
+  // Set skorları: 3 satır, kurala uymayan skor kaydedilmez
+  await expect(page.locator("#modal .tn-l")).toHaveText(["1. set", "2. set", "3. set"]);
+  await expect(page.locator("#modal")).toContainText("3 sette 2 · 6 oyunluk setler, 6-6'da tie-break");
+  await noHorizontalScroll(page);
+  expect(await deadZones(page, "tenis skoru")).toEqual([]);
+  const fill = async (sets: [number, number][]) => {
+    for (let i = 0; i < sets.length; i++) {
+      await page.locator("#tn-a-" + i).fill(String(sets[i][0]));
+      await page.locator("#tn-b-" + i).fill(String(sets[i][1]));
+    }
+    await page.locator('#modal [data-a="tnSave"]').click();
+  };
+  await fill([[6, 5], [6, 3]]);
+  await expect(page.locator("#toast")).toContainText("1. set olamaz");
+  await expect(page.locator("#modal .champ")).toHaveCount(0);
+  await fill([[6, 4], [3, 6], [7, 6]]);
+  await expect(page.locator("#modal .champ .champ-k")).toContainText("6-4, 3-6, 7-6");
+  await page.locator('#modal [data-a="closeModal"]').last().click();
+  await expect(page.locator(".games .g-score").first()).toHaveText("6-4, 3-6, 7-6");
+
+  // Üçüncü set yerine maç tie-break'i (10 sayı)
+  await page.locator('#tabs [data-v="match"]').click();
+  await page.locator('select[data-f="m.agree"][data-k="sets"]').selectOption("bo3m");
+  await openResults(page);
+  await page.locator('#h-res ~ * [data-a="newGamePick"], .section [data-a="newGamePick"]').first().click();
+  await page.locator('[data-a="createGame"]').click();
+  await expect(page.locator("#modal .tn-l").last()).toHaveText("Maç tie-break'i");
+  await fill([[6, 4], [4, 6], [10, 8]]);
+  await expect(page.locator("#modal .champ .champ-k")).toContainText("6-4, 4-6, 10-8");
+  await page.locator('#modal [data-a="closeModal"]').last().click();
+
+  // Tekler: kura yok, maç iki oyuncu arasında; süre bitince kazanan elle seçilir
+  await page.locator('select[data-f="m.agree"][data-k="fmt"]').selectOption("1");
+  await page.locator('#tabs [data-v="teams"]').click();
+  await expect(page.locator(".section h2", { hasText: "Tekler" })).toBeVisible();
+  await expect(page.locator('[data-a="drawTeams"]')).toHaveCount(0);
+  await page.locator('[data-a="newGamePick"]').click();
+  await expect(page.locator("#gp-a option")).toHaveCount(4);
+  await page.locator('[data-a="createGame"]').click();
+  await fill([[6, 4], [3, 2]]);
+  await expect(page.locator("#modal .champ")).toHaveCount(0);
+  await page.locator("#modal details summary").click();
+  await page.locator('#modal [data-a="ptEnd"][data-w="a"]').click();
+  await expect(page.locator("#modal .champ .champ-k")).toContainText("6-4, 3-2");
+  await page.locator('#modal [data-a="closeModal"]').last().click();
+  await expect(page.locator(".games li")).toHaveCount(3);
+  await noHorizontalScroll(page);
   expect(errors).toEqual([]);
 });
 

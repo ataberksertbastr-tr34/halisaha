@@ -27,7 +27,7 @@ const POS_OK = new Set(["", "GK", "DEF", "DM", "MID", "AM", "FWD"]);
 const ATT_OK = new Set(["in", "maybe", "out", "late"]);
 const STATUS_OK = new Set(["open", "played", "cancelled"]);
 const KIND_OK = new Set<string>(KINDS);
-const GAME_OK = new Set(["sets", "tavla", "rounds", "result"]);
+const GAME_OK = new Set(["sets", "tennis", "tavla", "rounds", "result"]);
 const SANCTION_OK = new Set(["warn", "bench", "ban", "expel", "kindBan", "dropDay", "dropGame", "remove", "damage"]);
 const LOG_OK = new Set(["in", "wait", "up", "down", "maybe", "out", "late", "clear"]);
 
@@ -215,6 +215,18 @@ function v8to9(s: Raw): Raw {
   return s;
 }
 
+/**
+ * v9 → v10 (tenis, Kural Bölüm 22):
+ *  - Yeni etkinlik türü "tennis" ve oyun türü "tennis"; tenis oyununda girilen set skorları
+ *    "s6-4" kaydı olarak tutulur. Eski veride değişecek bir şey yok.
+ *  - Sürüm yine de artar: v9 uygulaması tanımadığı türü halı saha maçına, tanımadığı oyunu
+ *    "sonuç"a çevirip set kayıtlarını siliyordu. v10 veriyi görünce hiçbir şeyi değiştirmeden
+ *    "Önce güncelle" der; tenis etkinlikleri eski bir cihazla eşitlenirken bozulmaz.
+ */
+function v9to10(s: Raw): Raw {
+  return s;
+}
+
 /** Sürüm N'den N+1'e geçiş adımları (v1→v2 yukarıdaki legacyV1toV2'dir). */
 const STEPS: Record<number, (s: Raw) => Raw> = {
   2: v2to3,
@@ -224,6 +236,7 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   6: v6to7,
   7: v7to8,
   8: v8to9,
+  9: v9to10,
 };
 
 function detectVersion(s: Raw): number {
@@ -363,7 +376,7 @@ export function normalize(s: Raw): State {
         const out: Game = {
           id: str(g.id) || uid(), type: (GAME_OK.has(g.type) ? g.type : "result") as GameType, label: str(g.label), a: ids(g.a), b: ids(g.b),
           cfg: { to: Math.max(0, num(cfg.to)), last: Math.max(0, num(cfg.last, num(cfg.to))), bestOf: Math.max(1, Math.round(num(cfg.bestOf, 1))), by2: !!cfg.by2, serve: cfg.serve === "rally" || cfg.serve === "tt" ? cfg.serve : "" },
-          pts: arr(g.pts).map(str).filter((p: string) => /^[ab]\d?$/.test(p)), first: g.first === "b" ? "b" : "a", done: !!g.done, at: str(g.at),
+          pts: arr(g.pts).map(str).filter((p: string) => /^[ab]\d?$/.test(p) || /^s\d{1,2}-\d{1,2}$/.test(p)), first: g.first === "b" ? "b" : "a", done: !!g.done, at: str(g.at),
         };
         if (g.win === "a" || g.win === "b" || g.win === "d") out.win = g.win;
         return out;

@@ -8,7 +8,7 @@ import { billOf, freezeBill } from "../src/domain/money";
 import { accounts, cashAt, markPaid, settleId } from "../src/domain/ledger";
 import { swapPlayers } from "../src/domain/teams";
 import { addInfraction } from "../src/domain/discipline";
-import type { Att, LogEntry, Match, Payment, State } from "../src/domain/types";
+import type { Att, Game, LogEntry, Match, Payment, State } from "../src/domain/types";
 import { SCHEMA_VERSION } from "../src/domain/schema";
 import { attSnapshot, logChanges } from "../src/domain/attlog";
 import { allIn, match, player, roster, state } from "./helpers/factory";
@@ -1307,5 +1307,37 @@ describe("şema v6 alanları: katılım günlüğü", () => {
     const old = clone(b);
     delete old.players[0].bank;
     expect(merge3(b, l, old).players[0].bank).toEqual(["ESKI GONDEREN", "DENEME KISI"]);
+  });
+});
+
+describe("şema v10: tenis etkinliği ve set skorları", () => {
+  const tennisBase = (): State => {
+    const m = allIn(match("m1", { kind: "tennis", agree: { fmt: "1", sets: "bo3" } }), ["p0", "p1", "p2", "p3"]);
+    const s = migrate(state(roster(4), [m]));
+    s.updatedAt = T0;
+    return s;
+  };
+  const game = (id: string, a: string, b: string, pts: string[]): Game => ({ id, type: "tennis", label: id, a: [a], b: [b], cfg: { to: 6, last: 6, bestOf: 3, by2: true, serve: "" }, pts, first: "a", done: pts.length === 2, at: "2026-12-12" });
+
+  it("iki cihazda girilen farklı maçlar birleşir; tür, oyun türü ve set kayıtları korunur", () => {
+    const b = tennisBase();
+    const l = fork(b, TL), r = fork(b, TR);
+    m1(l).games.push(game("gL", "p0", "p1", ["s6-4", "s6-3"]));
+    m1(r).games.push(game("gR", "p2", "p3", ["s7-6", "s6-7"]));
+    const out = merge3(b, l, r);
+    expect(m1(out).kind).toBe("tennis");
+    expect(ids(m1(out).games)).toEqual(["gL", "gR"]);
+    expect(m1(out).games.map((g) => [g.type, g.pts])).toEqual([["tennis", ["s6-4", "s6-3"]], ["tennis", ["s7-6", "s6-7"]]]);
+    expect(out.v).toBe(SCHEMA_VERSION);
+  });
+
+  it("aynı maçın skoru iki cihazda düzeltilirse yarım set karışımı oluşmaz: maç bütün olarak tek cihazdan gelir", () => {
+    const b = tennisBase();
+    m1(b).games = [game("g1", "p0", "p1", ["s6-4"])];
+    const l = fork(b, TL), r = fork(b, TR);
+    m1(l).games[0].pts = ["s6-4", "s6-2"];
+    m1(r).games[0].pts = ["s4-6", "s3-6"];
+    const out = m1(merge3(b, l, r)).games[0].pts;
+    expect([["s6-4", "s6-2"], ["s4-6", "s3-6"]]).toContainEqual(out);
   });
 });

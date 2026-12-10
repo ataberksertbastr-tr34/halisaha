@@ -3,6 +3,7 @@
  *  - Halı saha: skor, maç saati (Kural 4.1, 3.5), goller ve maçın oyuncusu
  *  - Paintball / airsoft / diğer: raunt sayacı
  *  - Voleybol / ayak tenisi / masa tenisi: set ve sayı tutulan oyunlar
+ *  - Tenis: set skorlarıyla girilen maçlar (Kural 22.3–22.4)
  *  - Kıraathane: masa sonuçları ve tavla skoru
  * Hepsinde: habersiz gelmeyenler (1.6), kural ihlali kaydı, günün oyuncusu.
  */
@@ -11,7 +12,7 @@ import { isOpen, store, today } from "../../app/store";
 import type { Game, Match } from "../../domain/types";
 import { esc } from "../../domain/text";
 import { active, getP, lineup } from "../../domain/lineup";
-import { agreeValue, isCup, isFootball, kindOf, L, postProgress } from "../../domain/kinds";
+import { agreeValue, isCup, isFootball, kindOf, L, postProgress, tennisSingles } from "../../domain/kinds";
 import { champion, playable, resolveBracket } from "../../domain/bracket";
 import { sheetFor } from "../../domain/sheet";
 import { checkRow } from "./prep";
@@ -147,8 +148,8 @@ function setsScore(m: Match): string {
   const S = store.s;
   let h = "";
   const k = kindOf(m);
-  const ruleTxt = m.kind === "volleyball" ? "18.2" : m.kind === "footvolley" ? "19.5" : "20.1";
-  h += '<p class="small muted tight">' + esc(t("setsHint")) + " " + ruleChip(ruleTxt) + "</p>";
+  const ruleTxt = m.kind === "volleyball" ? "18.2" : m.kind === "footvolley" ? "19.5" : m.kind === "tennis" ? "22.3" : "20.1";
+  h += '<p class="small muted tight">' + esc(t(m.kind === "tennis" ? "tnHint" : "setsHint")) + " " + ruleChip(ruleTxt) + "</p>";
   if (isCup(m)) {
     h += cupSummary(m);
   } else if (m.kind === "volleyball") {
@@ -156,8 +157,10 @@ function setsScore(m: Match): string {
     if (tally) h += '<div class="tally"><span>' + esc(teamName(S, "a")) + "</span><b>" + tally.a + " – " + tally.b + "</b><span>" + esc(teamName(S, "b")) + "</span></div>";
     if (m.teams.a.length && m.teams.b.length) h += '<button type="button" class="btn primary block" data-a="newGame" data-mode="teams">' + IC.scoreboard + esc(t("startMatchAB", { a: teamName(S, "a"), b: teamName(S, "b") })) + "</button>";
     else h += '<button type="button" class="btn block" data-a="goTeams">' + esc(t("buildTeamsFirst")) + "</button>";
+  } else if (tennisSingles(m)) {
+    h += '<button type="button" class="btn primary block" data-a="newGamePick">' + IC.scoreboard + esc(t("tnNewMatch")) + "</button>";
   } else if (k.teams === "draw" || (m.kind === "tabletennis" && agreeValue(m, "mode") === "double")) {
-    if (m.draw && m.draw.groups.filter((g) => g.length === m.draw!.size).length >= 2) h += '<button type="button" class="btn primary block" data-a="newGamePick">' + IC.scoreboard + esc(t("newGame")) + "</button>";
+    if (m.draw && m.draw.groups.filter((g) => g.length === m.draw!.size).length >= 2) h += '<button type="button" class="btn primary block" data-a="newGamePick">' + IC.scoreboard + esc(t(m.kind === "tennis" ? "tnNewMatch" : "newGame")) + "</button>";
     else h += '<button type="button" class="btn block" data-a="goTeams">' + esc(t("drawFirst")) + "</button>";
   } else {
     // Masa tenisi tekler: masadaki iki kişi ya da seçilen iki oyuncu

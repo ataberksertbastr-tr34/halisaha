@@ -14,8 +14,8 @@ import { makeEvent } from "../domain/schedule";
 import { applyFixed, blockedFor } from "../domain/roster";
 import { agreeValue, isFootball, L } from "../domain/kinds";
 import { newCar, seatsLeft } from "../domain/cars";
-import { addPoint, newGame, other, replay, resultGame, scoreLine as scoreLineOf, undoPoint, winnerOf, type Side } from "../domain/scoring";
-import { drawTables, drawTeams, partners, queueResult, startQueue, syncQueue, tableGame } from "../domain/draw";
+import { addPoint, newGame, other, replay, resultGame, scoreLine as scoreLineOf, setTennisSets, undoPoint, winnerOf, type Side } from "../domain/scoring";
+import { drawTables, drawTeams, partners, pickSides, queueResult, startQueue, syncQueue, tableGame } from "../domain/draw";
 import { addInfraction, decisionText, pendingDecisions, pendingText, removeInfraction, snoozePending, suggest, violation } from "../domain/discipline";
 import { openShareSheet } from "../ui/views/templates";
 import { newExtra, toggleExtraPaid } from "../domain/ledger";
@@ -55,11 +55,7 @@ function sideName(m: Match, ids: string[]): string {
 }
 
 /** Yeni oyun için taraf adayları: kura takımları ya da tek tek oyuncular. */
-function pickGroups(m: Match): string[][] {
-  const d = m.draw;
-  if (d && d.game === "teams") return d.groups.filter((g) => g.length === d.size);
-  return active(store.s, m).map((id) => [id]);
-}
+const pickGroups = (m: Match): string[][] => pickSides(store.s, m).groups;
 
 function buzz(): void {
   try {
@@ -193,8 +189,9 @@ registerActions({
     if (!a || !b || ia === ib) return toast(t("ruleSame"));
     ui.pickA = ia;
     ui.pickB = ib;
-    const label = val("#gp-label").trim() || t("gameN", { n: m.games.length + 1 });
-    const g = newGame(m, "sets", a, b, label, today(), gpFirst);
+    const tennis = m.kind === "tennis";
+    const label = val("#gp-label").trim() || t(tennis ? "tnMatchN" : "gameN", { n: m.games.length + 1 });
+    const g = newGame(m, tennis ? "tennis" : "sets", a, b, label, today(), gpFirst);
     m.games.push(g);
     commit();
     openScoreboard(g.id);
@@ -232,6 +229,27 @@ registerActions({
     f.g.first = other(f.g.first);
     commit();
     refreshScoreboard(f.g.id);
+  },
+  /** Tenis: maç sonunda set skorları girilir (Kural 22.3–22.4). */
+  tnSave: (ds) => {
+    const f = findGame(ds.id!);
+    if (!f || f.g.type !== "tennis") return;
+    const { m, g } = f;
+    const rows: [number, number][] = [];
+    for (let i = 0; i < Math.max(1, g.cfg.bestOf); i++) {
+      const a = val("#tn-a-" + i).trim(), b = val("#tn-b-" + i).trim();
+      rows.push([Math.max(0, Math.round(Number(a) || 0)), Math.max(0, Math.round(Number(b) || 0))]);
+    }
+    const wasDone = replay(g).done;
+    const err = setTennisSets(g, rows);
+    if (err) return toast(t(err.err === "tiebreak" ? "tnErrTiebreak" : err.err === "extra" ? "tnErrExtra" : "tnErrSet", { n: err.n, g: g.cfg.to, h: g.cfg.to + 1, l: g.cfg.to - 1, tb: g.cfg.last }));
+    const st = replay(g);
+    if (!wasDone && st.done && (st.win === "a" || st.win === "b")) {
+      buzz();
+      toast(t("winnerIs", { n: sideName(m, st.win === "a" ? g.a : g.b) }));
+    } else toast(t("saved"));
+    commit();
+    refreshScoreboard(g.id);
   },
   ptEnd: (ds) => {
     const f = findGame(ds.id!);

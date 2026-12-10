@@ -6,8 +6,8 @@ export type Pos = "" | "GK" | "DEF" | "DM" | "MID" | "AM" | "FWD";
  * Etkinlik türü (Yönetmelik Kısım 1 ve 3). Halı saha maçı "football";
  * eski verideki tüm maçlar halı sahadır.
  */
-export type Kind = "football" | "paintball" | "airsoft" | "volleyball" | "footvolley" | "tabletennis" | "kiraathane" | "other";
-export const KINDS: Kind[] = ["football", "paintball", "airsoft", "volleyball", "footvolley", "tabletennis", "kiraathane", "other"];
+export type Kind = "football" | "paintball" | "airsoft" | "volleyball" | "footvolley" | "tabletennis" | "tennis" | "kiraathane" | "other";
+export const KINDS: Kind[] = ["football", "paintball", "airsoft", "volleyball", "footvolley", "tabletennis", "tennis", "kiraathane", "other"];
 export const POSITIONS: Exclude<Pos, "">[] = ["GK", "DEF", "DM", "MID", "AM", "FWD"];
 
 /**
@@ -135,15 +135,15 @@ export interface Car {
 }
 
 /**
- * Skor tutulan oyun: voleybol, ayak tenisi, masa tenisi (set/sayı), tavla
- * (mars 2 sayı), raunt ya da masa sonucu. Durum sayı kayıtlarından (pts)
- * yeniden hesaplanır; "Geri al" son kaydı siler.
+ * Skor tutulan oyun: voleybol, ayak tenisi, masa tenisi (set/sayı), tenis
+ * (oyun/set, Kural 22.3–22.4), tavla (mars 2 sayı), raunt ya da masa sonucu.
+ * Durum sayı kayıtlarından (pts) yeniden hesaplanır; "Geri al" son kaydı siler.
  */
-export type GameType = "sets" | "tavla" | "rounds" | "result";
+export type GameType = "sets" | "tennis" | "tavla" | "rounds" | "result";
 export interface GameCfg {
-  /** Set sayı hedefi */
+  /** Set sayı hedefi (tenis: setteki oyun sayısı, 6 ya da kısa sette 4) */
   to: number;
-  /** Son (karar) setin sayı hedefi */
+  /** Son (karar) setin sayı hedefi (tenis: to'dan farklıysa maç tie-break'i, 10 sayı) */
   last: number;
   /** Kaç sette biter (3 → 2 set alan kazanır) */
   bestOf: number;
@@ -159,7 +159,7 @@ export interface Game {
   a: string[];
   b: string[];
   cfg: GameCfg;
-  /** "a", "b" ya da ağırlıklı "a2" (tavlada mars) */
+  /** "a", "b" ya da ağırlıklı "a2" (tavlada mars); tenis: girilen set skoru "s6-4" */
   pts: string[];
   /** İlk servis */
   first: "a" | "b";
