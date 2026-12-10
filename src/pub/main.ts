@@ -12,7 +12,7 @@
 import "./pub.css";
 import { activeConfig, EMULATOR, EMULATOR_HOST } from "../sync/config";
 import { firestoreBase, readPub } from "../sync/firestore";
-import { meStatus, pubNames, validPubId, type PubEvent, type PubName, type PubPage } from "../domain/pubpage";
+import { mePlan, meStatus, pubNames, validPubId, type PubEvent, type PubName, type PubPage, type PubPlanMatch } from "../domain/pubpage";
 
 type Lang = "tr" | "en";
 const TXT = {
@@ -27,6 +27,7 @@ const TXT = {
     meWait: "Yedekte {n}. sıradasın", meOut: "Kadroda da yedekte de adın yok", you: "sen",
     fee: "Kişi başı {p}", feeEst: "Kişi başı ~{p}", feeEstLock: "Tahmini; kadro kesinleşince netleşir.", feeEstOpen: "Tahmini; katılan sayısına göre değişir.",
     feePay: "Ücret başlamadan önce organizatörün IBAN'ına gönderilir (Kural {r}).", free: "ücretsiz",
+    plan: "Kort sırası", round: "{n}. tur", court: "{n}. kort", rest: "Bekler: {n}", mePlay: "Kortta: {p} tur", meRest: "Bekliyorsun: {p} tur",
     days: ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"],
   },
   en: {
@@ -40,6 +41,7 @@ const TXT = {
     meWait: "You're #{n} on the waitlist", meOut: "You're not in the squad or on the waitlist", you: "you",
     fee: "{p} per person", feeEst: "~{p} per person", feeEstLock: "Estimate; final once the squad locks.", feeEstOpen: "Estimate; depends on how many join.",
     feePay: "Send it to the organiser's IBAN before the start (Rule {r}).", free: "free",
+    plan: "Court rotation", round: "Round {n}", court: "Court {n}", rest: "Waiting: {n}", mePlay: "On court: round {p}", meRest: "Waiting: round {p}",
     days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
   },
 };
@@ -95,7 +97,34 @@ function meLine(e: PubEvent, me: string): string {
   if (!me) return "";
   const st = meStatus(e, me);
   const text = st.k === "in" ? (st.team ? tx("meTeam", { n: st.n, t: st.team }) : tx("meIn", { n: st.n })) : st.k === "wait" ? tx("meWait", { n: st.n }) : tx("meOut");
-  return '<p class="pb-me-st ' + st.k + '">' + esc(text) + "</p>";
+  return '<p class="pb-me-st ' + st.k + '">' + esc(text) + "</p>" + mePlanLine(e, me);
+}
+
+/** Kort sırasında oynadığı ve beklediği turlar (Kural 22.2). */
+function mePlanLine(e: PubEvent, me: string): string {
+  const x = mePlan(e, me);
+  if (!x) return "";
+  const list = (ns: number[]) => ns.map((n) => n + (lang === "tr" ? "." : "")).join(", ");
+  const parts = [x.play.length ? tx("mePlay", { p: list(x.play) }) : "", x.rest.length ? tx("meRest", { p: list(x.rest) }) : ""].filter(Boolean);
+  return '<p class="pb-me-plan">' + esc(parts.join(" · ")) + "</p>";
+}
+
+/** Paylaşılmış kort sırası: turun saati, kortlardaki eşleşmeler (kazanan kalın, skor sağda), bekleyenler. */
+function planList(e: PubEvent, me: string): string {
+  const p = e.plan;
+  if (!p || !p.rounds.length) return "";
+  const side = (l: PubName[], won: boolean) => {
+    const txt = l.map((x) => (isMe(x, me) ? "<u>" + esc(x.n) + "</u>" : esc(x.n))).join(" &amp; ");
+    return won ? "<b>" + txt + "</b>" : txt;
+  };
+  const match = (x: PubPlanMatch, i: number) => {
+    const mine = [...x.a, ...x.b].some((y) => isMe(y, me));
+    return '<div class="pb-pm' + (mine ? " me" : "") + '">' + (p.courts > 1 ? '<span class="pb-pc">' + esc(tx("court", { n: i + 1 })) + "</span>" : "") +
+      '<span class="pb-pn">' + side(x.a, x.w === "a") + " – " + side(x.b, x.w === "b") + "</span>" + (x.s ? '<span class="pb-ps">' + esc(x.s) + "</span>" : "") + "</div>";
+  };
+  return "<h3>" + esc(tx("plan")) + '</h3><ol class="pb-plan">' + p.rounds.map((r, ri) =>
+    '<li><div class="pb-pr"><b>' + esc(tx("round", { n: ri + 1 })) + "</b> " + esc(r.t) + "</div>" + r.m.map(match).join("") +
+    (r.rest.length ? '<div class="pb-prest' + (r.rest.some((x) => isMe(x, me)) ? " me" : "") + '">' + esc(tx("rest", { n: r.rest.map((x) => x.n).join(", ") })) + "</div>" : "") + "</li>").join("") + "</ol>";
 }
 
 function card(e: PubEvent, now: number, me: string): string {
@@ -115,6 +144,7 @@ function card(e: PubEvent, now: number, me: string): string {
       t.ids.map((x) => (isMe(x, me) ? '<li class="me">' : "<li>") + esc(x.n) + "</li>").join("") + "</ul></div>";
     h += "<h3>" + esc(tx("teams")) + '</h3><div class="pb-teams">' + team(e.teams.a) + team(e.teams.b) + "</div>";
   }
+  h += planList(e, me);
   if (n) h += "<h3>" + esc(tx("squad")) + '</h3><ol class="pb-list">' + names(e.playing, me) + "</ol>";
   if (e.wait.length) h += "<h3>" + esc(tx("wait")) + '</h3><ol class="pb-list">' + names(e.wait, me) + "</ol>";
   if (e.maybe) h += '<p class="pb-sub">' + esc(tx("maybe", { n: e.maybe })) + "</p>";

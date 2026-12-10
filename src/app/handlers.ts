@@ -1,4 +1,5 @@
 /** Tüm kullanıcı eylemleri. Eski uygulamadaki act() / onField() ile aynı davranış. */
+import { planSig } from "../domain/courtplan";
 import { lang, t } from "../i18n";
 import { commit, mutate, rebaseLog, render, replaceState, store, today, ui, type FilterKey } from "./store";
 import { back, go, route, tabOf, type RouteName, type Tab } from "./router";
@@ -181,6 +182,7 @@ export function sentIf(r: ShareResult, mid: string | undefined, k: string | unde
   if (!m) return;
   m.sent[k] = Date.now();
   if (k === "teams") m.sent.teamsSig = teamsSig(m);
+  if (k === "plan" && m.plan) m.sent.planSig = planSig(m.plan);
   // Açık bir pencere (önizleme) ve yazılmakta olan metin bozulmasın: yalnızca kaydet,
   // arkadaki görünüm (iş listesi) pencere kapanınca yeniden çizilsin
   if (!isModalOpen()) return commit();

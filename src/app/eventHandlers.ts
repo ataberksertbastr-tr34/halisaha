@@ -29,6 +29,7 @@ import { annSet, annToggle, ruleChangeText } from "../ui/views/announce";
 import { markRulesSeen, ruleNews, ruleNewsMessage } from "../ui/views/ruleNews";
 import { closeModal } from "../ui/modal";
 import { shareText } from "../ui/share";
+import { sentIf } from "./handlers";
 import { copyText } from "../ui/clipboard";
 import { toast } from "../ui/toast";
 import { elapsed } from "../ui/clock";
@@ -569,7 +570,7 @@ registerActions({
       });
       if (r.rest.length) txt += t("planRest", { n: r.rest.map((id) => first(m, id)).join(", ") }) + "\n";
     });
-    shareText(txt.trim() + "\n\n(" + t("ruleN", { n: "22.2" }) + ")");
+    void shareText(txt.trim() + "\n\n(" + t("ruleN", { n: "22.2" }) + ")").then((r) => sentIf(r, m.id, "plan"));
   },
   /* ---------- sakatlık (Kural 8.3, 15.6) ---------- */
   injured: (ds) => {

@@ -301,6 +301,23 @@ test("tenis kort sırası: bekleyenlerle eşit kort süresi, kısa set ve payla�
   expect(shared).toContain("4-2 ✓");
   expect(shared).toContain("Bekler:");
   expect(shared).toContain("(Kural 22.2)");
+  // Paylaşılan sıra imzasıyla işaretlenir: oyuncu sayfası yalnızca paylaşıldığı gibiyse gösterir
+  const sent = () =>
+    page.evaluate(
+      () =>
+        new Promise<Record<string, number>>((ok, fail) => {
+          const q = indexedDB.open("halisaha");
+          q.onerror = () => fail(q.error);
+          q.onsuccess = () => {
+            const g = q.result.transaction("kv").objectStore("kv").get("state");
+            g.onsuccess = () => {
+              q.result.close();
+              ok((g.result.matches as { kind: string; sent: Record<string, number> }[]).find((x) => x.kind === "tennis")!.sent);
+            };
+          };
+        }),
+    );
+  await expect.poll(async () => { const x = await sent(); return x.plan > 0 && x.planSig > 0; }).toBe(true);
   // Kort sırası görseli cihazda çizilir
   await page.locator('[data-a="imgPlan"]').click();
   await expect(page.locator("#modal #sheet-title")).toHaveText("Kort sırası görseli");

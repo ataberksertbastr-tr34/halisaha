@@ -72,3 +72,18 @@ main { max-width: 560px; margin: 0 auto; padding: 12px 16px 32px; }
 .pb-fee { margin: 4px 0 0; }
 .pb-fee b { font-family: var(--display); font-size: 20px; font-weight: 800; color: var(--gold-ink); }
 .pb-fee-how { margin: 2px 0 0; }
+/* Tenis kort sırası (Kural 22.2): tur başlığı, kortlar, bekleyen; oyuncunun kendi maçı vurgulu */
+.pb-me-plan { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--muted); }
+.pb-plan { list-style: none; margin: 0; padding: 0; }
+.pb-plan > li { padding: 6px 0; border-top: 1px solid var(--line); }
+.pb-plan > li:first-child { border-top: none; }
+.pb-pr { font-size: 14px; color: var(--muted); }
+.pb-pr b { font-family: var(--display); font-size: 17px; color: var(--gold-ink); margin-right: 4px; }
+.pb-pm { display: flex; align-items: baseline; gap: 8px; padding: 2px 6px; margin: 0 -6px; border-radius: 8px; }
+.pb-pm.me { background: var(--surface-2); }
+.pb-pc { flex: 0 0 auto; font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--gold-ink); }
+.pb-pn { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.pb-pn u { text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.pb-ps { flex: 0 0 auto; font-family: var(--display); font-weight: 800; color: var(--gold-ink); }
+.pb-prest { font-size: 14px; color: var(--muted); }
+.pb-prest.me { font-weight: 700; color: var(--ink); }
