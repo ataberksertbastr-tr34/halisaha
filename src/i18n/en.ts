@@ -205,7 +205,7 @@ export const en: Record<MsgKey, string> = {
   tnTiebreak: "Tie-break: first to {to}, by 2", tnMatchTbLive: "Match tie-break: first to {to}, by 2", tnChangeEnds: "Change ends",
   tnRight: "from the right", tnLeft: "from the left", tnLiveHint: "Tap the side that won the point.", tnEnterSets: "Enter set scores", tnPartnerServes: "{n} serves instead",
   planTitle: "Court rotation", planHint: "{n} players · {f} · {c} · {h}. Court time is shared equally with those waiting; courts and time are set in the agreements.",
-  planWaitList: "{n} on the waiting list; raise the capacity on the Event tab to add them to the rotation.", planNeed: "At least {k} players are needed to fill a court.", planCourtsUsed: "There are enough players for {c} court(s).", planRounds: "Rounds",
+  courtLine: "{c} · {s}–{e}", tnPlayedN: "{n} matches played", tnDayTable: "Standings of the day", tnRankLine: "{w}/{m} wins · {d} games", drawShare: "Share the draw", planWaitList: "{n} on the waiting list; raise the capacity on the Event tab to add them to the rotation.", planNeed: "At least {k} players are needed to fill a court.", planCourtsUsed: "There are enough players for {c} court(s).", planRounds: "Rounds",
   planOpt: "{r} rounds × {s} min · everyone plays {p}", planOptUneven: "{r} rounds × {s} min · {p}–{q} each (uneven)", planMake: "Make the rotation",
   planRedo: "Redo", planMade: "Rotation ready", planMeta: "{c} court(s) · {r} rounds × {s} min", planEach: "everyone plays {n}", planEachUneven: "{a}–{b} rounds each",
   planShortFmt: "With players waiting, matches are one short set: to 4, tie-break at 4-4.", planAgreedFmt: "Matches: {f}.",

@@ -204,7 +204,7 @@ export const tr = {
   tnTiebreak: "Tie-break: {to} sayıya, 2 fark", tnMatchTbLive: "Maç tie-break'i: {to} sayıya, 2 fark", tnChangeEnds: "Taraf değiştirin",
   tnRight: "sağdan", tnLeft: "soldan", tnLiveHint: "Sayıyı kazanan tarafa dokun.", tnEnterSets: "Set skorlarını elle gir", tnPartnerServes: "Servisi {n} atsın",
   planTitle: "Kort sırası", planHint: "{n} kişi · {f} · {c} · {h}. Kort süresi bekleyenlerle eşit paylaşılır; kort sayısı ve süre ön anlaşmalardan değişir.",
-  planWaitList: "Yedekte {n} kişi var; kort sırasına katmak için Etkinlik'te kontenjanı artır.", planNeed: "Bir kortu doldurmak için en az {k} kişi gerekir.", planCourtsUsed: "Katılımcılar {c} kortu doldurmaya yetiyor.", planRounds: "Tur",
+  courtLine: "{c} · {s}–{e}", tnPlayedN: "{n} maç oynandı", tnDayTable: "Günün sıralaması", tnRankLine: "{w}/{m} galibiyet · {d} oyun", drawShare: "Kurayı paylaş", planWaitList: "Yedekte {n} kişi var; kort sırasına katmak için Etkinlik'te kontenjanı artır.", planNeed: "Bir kortu doldurmak için en az {k} kişi gerekir.", planCourtsUsed: "Katılımcılar {c} kortu doldurmaya yetiyor.", planRounds: "Tur",
   planOpt: "{r} tur × {s} dk · herkes {p} tur oynar", planOptUneven: "{r} tur × {s} dk · kişi başı {p}–{q} tur (eşit değil)", planMake: "Kort sırasını çıkar",
   planRedo: "Yeniden çıkar", planMade: "Kort sırası çıkarıldı", planMeta: "{c} kort · {r} tur × {s} dk", planEach: "herkes {n} tur oynar", planEachUneven: "kişi başı {a}–{b} tur",
   planShortFmt: "Bekleyen olduğu için maçlar tek kısa set: 4 oyun, 4-4'te tie-break.", planAgreedFmt: "Maçlar: {f}.",

@@ -15,11 +15,14 @@ import { capOf, cleanTeams, getP, isGK, lineup } from "./lineup";
 import { billOf, estShare } from "./money";
 import { accounts, monthSummary, statement, type Liability, type Statement } from "./ledger";
 import { phoneDigits } from "./text";
-import { agreeLabel, agreeValue, eventTitle, isFootball, kindOf, L } from "./kinds";
+import { agreeLabel, agreeValue, eventMinutes, eventTitle, isCup, isFootball, kindOf, L } from "./kinds";
 import { lockAt, lockHours } from "./roster";
 import { teamEmoji, teamName } from "./teamstyle";
 import { balanceOf, type SideBalance } from "./teams";
 import { occupants, perHead, unassigned } from "./cars";
+import { scoreLine } from "./scoring";
+import { tennisRows, tennisTally } from "./stats";
+import { champion, resolveBracket } from "./bracket";
 
 export function dayName(date: string): string {
   return DAYS[lang()][weekday(date)];
@@ -59,6 +62,13 @@ export function agreementLines(m: Match): string {
   }).filter(Boolean).join("\n");
 }
 
+/** Tenis kort satırı (Kural 22.1): kort sayısı ve kort saati ("1 kort · 19:00–21:00"); diğer türlerde boş. */
+function courtLine(m: Match, end: string): string {
+  if (m.kind !== "tennis") return "";
+  const a = kindOf(m).agree.find((x) => x.key === "courts");
+  return t("courtLine", { c: a ? agreeLabel(a, agreeValue(m, "courts")) : "", s: m.time, e: end });
+}
+
 /** Maçla ilgili ortak yer tutucular. */
 export function matchVars(s: State, m: Match): Record<string, string> {
   const f = fieldOf(s, m);
@@ -68,13 +78,14 @@ export function matchVars(s: State, m: Match): Record<string, string> {
   const label = (id: string) => nameOf(s, m, id) + (fb && isGK(getP(s, m, id)) ? " 🧤" : "");
   const cap = capOf(s, m);
   const k = kindOf(m);
-  const end = new Date(matchStart(m.date, m.time).getTime() + (fb ? MATCH_MINUTES : k.minutes) * 60 * 1000);
+  const end = new Date(matchStart(m.date, m.time).getTime() + (fb ? MATCH_MINUTES : eventMinutes(m)) * 60 * 1000);
+  const bitis = String(end.getHours()).padStart(2, "0") + ":" + String(end.getMinutes()).padStart(2, "0");
   return {
     gun: dayName(m.date),
     tarih: ddmm(m.date),
     tamtarih: ddmm(m.date) + "." + m.date.slice(0, 4),
     saat: m.time,
-    bitis: String(end.getHours()).padStart(2, "0") + ":" + String(end.getMinutes()).padStart(2, "0"),
+    bitis,
     saha: f ? f.name + (f.address ? ", " + f.address : "") : "",
     harita: mapsUrl(f),
     format: fb ? (m.format || s.settings.format) + "+1" : "",
@@ -97,6 +108,7 @@ export function matchVars(s: State, m: Match): Record<string, string> {
     renkb: teamEmoji(s, "b"),
     not: m.note || "",
     anlasmalar: agreementLines(m),
+    kort: courtLine(m, bitis),
     ucret: fb ? t("feeField") : t("feeEvent", { e: fb && !m.title ? L(k.name) : eventTitle(m) }),
   };
 }
@@ -200,9 +212,33 @@ export function msgResult(s: State, m: Match): string {
     skorb: sc ? String(sc.b) : "",
     goller: goals.map(([id, n]) => "• " + nameOf(s, m, id) + (n > 1 ? " ×" + n : "")).join("\n"),
     mvp: m.mvp && getP(s, m, m.mvp) ? nameOf(s, m, m.mvp) : "",
-    sonuc: sc ? teamName(s, "a") + " " + sc.a + " – " + sc.b + " " + teamName(s, "b") : done ? t("gamesPlayed", { n: done }) : "",
+    sonuc: sc ? teamName(s, "a") + " " + sc.a + " – " + sc.b + " " + teamName(s, "b") : m.kind === "tennis" ? tennisResult(s, m) : done ? t("gamesPlayed", { n: done }) : "",
     kapanis: dessert || t("resultThanks"),
   });
+}
+
+/**
+ * Tenis sonucu (Kural 22.2–22.3): bitmiş maçlar set skorlarıyla ve kazananla; turnuvada şampiyon,
+ * iki ve daha fazla maçta günün sıralaması (galibiyet, set ve oyun averajı).
+ */
+function tennisResult(s: State, m: Match): string {
+  const first = (id: string) => nameOf(s, m, id).split(" ")[0];
+  const pair = (ids: string[]) => ids.map(first).join(" & ");
+  const games = m.games.filter((g) => tennisTally(g));
+  if (!games.length) return "";
+  const lines = [t("tnPlayedN", { n: games.length })];
+  for (const g of games) {
+    const x = tennisTally(g)!;
+    lines.push("• " + (g.label ? g.label + ": " : "") + pair(g.a) + " – " + pair(g.b) + " " + scoreLine(g) + " ✓ " + pair(g[x.win]));
+  }
+  const champ = isCup(m) && m.bracket ? champion(resolveBracket(m.bracket, m.games)) : null;
+  if (champ) lines.push("", "👑 " + t("cupChampion") + ": " + pair(champ));
+  else if (games.length >= 2) {
+    const rows = tennisRows(s, [m]);
+    const sign = (n: number) => (n > 0 ? "+" + n : n < 0 ? "−" + -n : "0");
+    lines.push("", "📊 " + t("tnDayTable"), ...rows.map((r, i) => i + 1 + ". " + r.name + " – " + t("tnRankLine", { w: r.w, m: r.m, d: sign(r.gw - r.gl) })));
+  }
+  return lines.join("\n");
 }
 
 export function personalPayText(s: State, name: string, amt: number): string {

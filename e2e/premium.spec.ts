@@ -20,6 +20,23 @@ async function newEvent(page: Page, kind: string): Promise<void> {
   await openResults(page);
 }
 
+/** Paylaşım menüsü yerine paylaşılanı biriktirir; sonuncusu lastShared ile okunur. */
+async function mockShare(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    (window as unknown as { __shared: unknown[] }).__shared = [];
+    navigator.share = async (d?: ShareData) => {
+      (window as unknown as { __shared: unknown[] }).__shared.push(d);
+    };
+  });
+}
+
+async function lastShared(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const a = (window as unknown as { __shared: { text: string }[] }).__shared;
+    return a[a.length - 1]?.text || "";
+  });
+}
+
 async function signUp(page: Page, names: string[]): Promise<void> {
   for (const n of names) {
     await page.locator("#q-att").fill(n);
@@ -100,6 +117,7 @@ test("masa tenisi turnuvası: kura, skor tabelası, tur atlama ve şampiyon (Kur
 });
 
 test("tenis: çiftler kurası, canlı skor, set skoruyla sonuç, maç tie-break'i ve tekler (Kural 22.2–22.7)", async ({ page }) => {
+  await mockShare(page);
   const errors = watchErrors(page);
   await importBackupText(page, V2);
   await page.locator('#tabs [data-v="match"]').click();
@@ -120,6 +138,9 @@ test("tenis: çiftler kurası, canlı skor, set skoruyla sonuç, maç tie-break'
   await expect(page.locator(".section", { hasText: "Takım kurası" })).toContainText("Çiftler");
   await page.locator('[data-a="drawTeams"]').click();
   await expect(page.locator(".dgroup:not(.rest)")).toHaveCount(2);
+  await page.locator('[data-a="drawShare"]').click();
+  const draw = await lastShared(page);
+  expect(draw).toMatch(/^🎾 Tenis · .+\n🎲 Takım kurası\n\n• Takım 1: .+ & .+\n• Takım 2: .+ & .+\n\n\(Kural 22\.2\)$/);
   await page.locator('[data-a="newGamePick"]').click();
   await expect(page.locator("#modal #sheet-title")).toHaveText("Yeni maç");
   await expect(page.locator("#gp-label")).toHaveValue("1. maç");

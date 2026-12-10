@@ -1,6 +1,6 @@
-/** Oyuncu istatistikleri: halı saha maçları (G/B/M, gol) ve diğer etkinlikler (katılım, oyun galibiyeti). */
-import { winnerOf } from "./scoring";
-import type { Kind, Match, State } from "./types";
+/** Oyuncu istatistikleri: halı saha maçları (G/B/M, gol), diğer etkinlikler (katılım, oyun galibiyeti) ve tenis (maç, set, oyun). */
+import { isMatchTiebreak, replay, winnerOf } from "./scoring";
+import type { Game, Kind, Match, State } from "./types";
 import { lineup } from "./lineup";
 import { isFootball } from "./kinds";
 
@@ -179,4 +179,77 @@ export function eventTable(s: State, season = ""): EventRow[] {
     }
   }
   return [...rows.values()].sort((a, b) => b.events - a.events || b.wins - a.wins || a.name.localeCompare(b.name, "tr"));
+}
+
+/* ---------- tenis (Kural 22.3–22.4) ---------- */
+
+/**
+ * Bitmiş tenis maçının özeti: kazanan, tarafların aldığı set ve oyun sayıları. Maç tie-break'i
+ * bir set ve bir oyun sayılır; süre bitince yarım kalan setin oyunları sayılır, kendisi sayılmaz.
+ */
+export function tennisTally(g: Game): { win: "a" | "b"; sets: [number, number]; games: [number, number] } | null {
+  if (g.type !== "tennis") return null;
+  const st = replay(g);
+  if (!st.done || (st.win !== "a" && st.win !== "b")) return null;
+  const sets: [number, number] = [0, 0], games: [number, number] = [0, 0];
+  st.sets.forEach((x, i) => {
+    const k = x[0] > x[1] ? 0 : 1;
+    sets[k]++;
+    if (isMatchTiebreak(g.cfg, i)) games[k]++;
+    else {
+      games[0] += x[0];
+      games[1] += x[1];
+    }
+  });
+  games[0] += st.cur[0];
+  games[1] += st.cur[1];
+  return { win: st.win, sets, games };
+}
+
+export interface TennisRow {
+  id: string;
+  name: string;
+  /** Oynadığı (bitmiş) maç, galibiyet, mağlubiyet */
+  m: number;
+  w: number;
+  l: number;
+  /** Aldığı / verdiği set ve oyun */
+  sw: number;
+  sl: number;
+  gw: number;
+  gl: number;
+}
+
+/** Oyunculara göre tenis dökümü; sıra: galibiyet, galibiyet oranı, set ve oyun averajı, ad. */
+export function tennisRows(s: State, ms: Match[]): TennisRow[] {
+  const rows = new Map<string, TennisRow>();
+  const players = new Map(s.players.map((p) => [p.id, p]));
+  for (const m of ms) {
+    for (const g of m.games || []) {
+      const x = tennisTally(g);
+      if (!x) continue;
+      (["a", "b"] as const).forEach((side, k) => {
+        for (const id of g[side]) {
+          const p = players.get(id) || m.guests.find((x) => x.id === id);
+          if (!p) continue;
+          let r = rows.get(id);
+          if (!r) rows.set(id, (r = { id, name: p.name, m: 0, w: 0, l: 0, sw: 0, sl: 0, gw: 0, gl: 0 }));
+          r.m++;
+          if (x.win === side) r.w++;
+          else r.l++;
+          r.sw += x.sets[k];
+          r.sl += x.sets[1 - k];
+          r.gw += x.games[k];
+          r.gl += x.games[1 - k];
+        }
+      });
+    }
+  }
+  return [...rows.values()].sort((a, b) => b.w - a.w || b.w / b.m - a.w / a.m || b.sw - b.sl - (a.sw - a.sl) || b.gw - b.gl - (a.gw - a.gl) || a.name.localeCompare(b.name, "tr"));
+}
+
+/** Sezonun tenis tablosu (season: "2026" ya da "" = tüm zamanlar); yalnızca kayıtlı oyuncular. */
+export function tennisTable(s: State, season = ""): TennisRow[] {
+  const ids = new Set(s.players.map((p) => p.id));
+  return tennisRows(s, s.matches.filter((m) => m.status === "played" && m.kind === "tennis" && inSeason(m, season))).filter((r) => ids.has(r.id));
 }

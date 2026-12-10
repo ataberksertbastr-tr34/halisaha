@@ -218,6 +218,7 @@ function drawView(m: Match, cup = false): string {
       h += '<div class="dgroup' + (isFull ? "" : " rest") + '"><span class="dg-n">' + esc(isFull ? t("teamN", { n: i + 1 }) : t("waitlist")) + '</span><span class="dg-m">' + esc(g.map(name).join(" · ")) + "</span></div>";
     });
     h += "</div>";
+    if (full.length >= 2) h += '<button type="button" class="btn block mt-s" data-a="drawShare">' + IC.share + esc(t("drawShare")) + "</button>";
     if (full.length >= 2 && !cup) h += '<button type="button" class="btn primary block mt" data-a="newGamePick">' + IC.scoreboard + esc(t(m.kind === "tennis" ? "tnNewMatch" : "newGame")) + "</button>";
   }
   h += "</section>";
