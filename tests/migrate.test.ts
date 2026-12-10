@@ -93,11 +93,10 @@ describe("v8 → v9: karar bekleyenler (tekrarlanan ihlal önerisi)", () => {
 
 describe("v9 → v10: tenis (Bölüm 22)", () => {
   const sets = { id: "g1", type: "sets", label: "1. oyun", a: ["p1"], b: ["p2"], cfg: { to: 25, last: 15, bestOf: 3, by2: true, serve: "rally" }, pts: ["a", "b", "a2"], first: "a", done: false, at: "2026-09-05" };
-  it("eski veride değişen bir şey yok; sürüm 10 olur", () => {
+  it("eski veride değişen bir şey yok; güncel sürüme taşınır", () => {
     const v9 = { v: 9, settings: { price: 3840 }, players: [{ id: "p1", name: "Deneme Bir" }], matches: [{ id: "e1", kind: "volleyball", date: "2026-09-05", time: "20:00", status: "played", games: [sets] }] };
     const s = migrate(v9);
-    expect(SCHEMA_VERSION).toBe(10);
-    expect(s.v).toBe(10);
+    expect(s.v).toBe(SCHEMA_VERSION);
     expect(s.matches[0].kind).toBe("volleyball");
     expect(s.matches[0].games[0]).toMatchObject({ type: "sets", pts: ["a", "b", "a2"] });
     expect(s.settings.price).toBe(3840);
@@ -119,8 +118,43 @@ describe("v9 → v10: tenis (Bölüm 22)", () => {
     expect(back.matches.find((x) => x.id === "t1")!.games[0].pts).toEqual(["s6-4", "s4-6", "s10-8", "a"]);
   });
 
-  it("v11 (gelecek sürüm) verisi açılmaz", () => {
-    expect(() => migrate({ v: 11, players: [], matches: [] })).toThrow(BackupError);
+});
+
+describe("v10 → v11: tenis kort sırası (Kural 22.2)", () => {
+  const tennisMatch = (extra: Record<string, unknown>) => ({ id: "t1", kind: "tennis", date: "2026-12-19", time: "19:00", agree: { org: "rot", courts: "1", hours: "120" }, ...extra });
+
+  it("eski veride değişen bir şey yok; sürüm 11 olur", () => {
+    const v10 = { v: 10, settings: { price: 3840 }, players: [{ id: "p1", name: "Deneme Bir" }], matches: [tennisMatch({ games: [{ id: "g1", type: "tennis", label: "1. maç", a: ["p1"], b: ["p2"], cfg: { to: 6, last: 6, bestOf: 3, by2: true, serve: "" }, pts: ["s6-4", "a"], first: "a", done: false, at: "2026-12-19" }] })] };
+    const s = migrate(v10);
+    expect(SCHEMA_VERSION).toBe(11);
+    expect(s.v).toBe(11);
+    expect(s.matches[0].plan).toBeUndefined();
+    expect(s.matches[0].games[0].slot).toBeUndefined();
+    expect(s.matches[0].games[0].pts).toEqual(["s6-4", "a"]);
+    expect(s.matches[0].agree).toEqual({ org: "rot", courts: "1", hours: "120" });
+  });
+
+  it("kort sırası ve oyunun turdaki yeri korunur; bozuk kayıtlar ayıklanır", () => {
+    const plan = { courts: 1, slot: 24, size: 2, rounds: [
+      { m: [{ a: ["p1", "p2"], b: ["p3", "p4"] }, { a: ["p5"], b: [] }, "x"], rest: ["p5", 7] },
+      { m: [{ a: ["p5", "p1"], b: ["p2", "p3"] }], rest: ["p4"] },
+      "bozuk",
+    ] };
+    const game = (slot: unknown) => ({ id: "g" + String(slot), type: "tennis", label: "1. tur · 1. kort", a: ["p1", "p2"], b: ["p3", "p4"], cfg: { to: 4, last: 4, bestOf: 1, by2: true, serve: "" }, pts: ["a"], first: "a", done: false, at: "2026-12-19", slot });
+    const s = migrate({ v: 11, settings: {}, players: [], matches: [tennisMatch({ plan, games: [game("0-0"), game("x-y"), game(3)] })] });
+    const m = s.matches[0];
+    expect(m.plan).toEqual({ courts: 1, slot: 24, size: 2, rounds: [
+      { m: [{ a: ["p1", "p2"], b: ["p3", "p4"] }], rest: ["p5", "7"] },
+      { m: [{ a: ["p5", "p1"], b: ["p2", "p3"] }], rest: ["p4"] },
+    ] });
+    expect(m.games.map((g) => g.slot)).toEqual(["0-0", undefined, undefined]);
+    const back = parseBackup(JSON.stringify(s));
+    expect(back.matches[0].plan).toEqual(m.plan);
+    expect(back.matches[0].games[0].slot).toBe("0-0");
+  });
+
+  it("v12 (gelecek sürüm) verisi açılmaz", () => {
+    expect(() => migrate({ v: 12, players: [], matches: [] })).toThrow(BackupError);
   });
 });
 

@@ -9,7 +9,7 @@ import { active, capOf, lineup } from "./lineup";
 import { billOf } from "./money";
 import { accounts, type Account } from "./ledger";
 import { fieldOf } from "./fields";
-import { agreeValue, isCup, isFootball, kindOf } from "./kinds";
+import { agreeValue, isCup, isFootball, kindOf, tennisRotation, tennisSingles } from "./kinds";
 import { isLocked } from "./roster";
 import { addDays, ddmm, matchStart } from "./dates";
 import { dayShort } from "./messages";
@@ -127,7 +127,9 @@ function teamsStep(s: State, m: Match, now: Date): Step {
   const late = started(m, now);
   if (!two) {
     const singles = mode === "queue" && agreeValue(m, "mode") !== "double";
-    const drawn = isCup(m) ? !!m.bracket?.seeds.length : singles ? !!m.queue : !!m.draw;
+    // Tenis teklerinde serbest maçlar kurasız açılır (Kural 22.2)
+    if (tennisSingles(m) && !isCup(m) && !tennisRotation(m)) return { ...base, state: "done", text: t("todoNoDraw") };
+    const drawn = isCup(m) ? !!m.bracket?.seeds.length : tennisRotation(m) ? !!m.plan?.rounds.length : singles ? !!m.queue : !!m.draw;
     if (drawn) return { ...base, state: "done", text: t("todoDrawn") };
     return { ...base, state: ready && !late ? "todo" : "later", text: t("todoNotDrawn"), act: go(t("todoDrawAct")) };
   }

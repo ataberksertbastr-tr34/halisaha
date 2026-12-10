@@ -5,16 +5,17 @@
  *  - Ayak tenisi (ve masa tenisi çiftleri): tekli/çiftli/üçlü takım kurası (19.1, 20.6)
  *  - Masa tenisi: kazanan kalır masa sırası (20.7)
  *  - Kıraathane: masa ve eş kurası (21.1)
+ *  - Tenis: serbest maçlar (tekler/çiftler kurası), kort sırası ya da eleme turnuvası (22.2)
  */
 import { t } from "../../i18n";
 import { isOpen, store, today, ui } from "../../app/store";
 import type { Match } from "../../domain/types";
 import { POSITIONS } from "../../domain/types";
 import { esc, norm, pips, trSort } from "../../domain/text";
-import { active, cleanTeams, currentMatch, getP } from "../../domain/lineup";
+import { active, cleanTeams, currentMatch, getP, lineup } from "../../domain/lineup";
 import { teamSum, unevenTeams } from "../../domain/teams";
 import { strengthFn } from "../../domain/elo";
-import { agreeValue, isCup, isFootball, kindOf, L, tennisSingles } from "../../domain/kinds";
+import { agreeLabel, agreeValue, isCup, isFootball, kindOf, L, tennisRotation, tennisSingles } from "../../domain/kinds";
 import { champion, entrants, playable, resolveBracket, roundKey, type BMatch } from "../../domain/bracket";
 import { TABLE_GAMES, partners, syncQueue, tableGame } from "../../domain/draw";
 import { teamName } from "../../domain/teamstyle";
@@ -22,7 +23,9 @@ import { emptyState, filterBar, kindIcon, matchChips, posBadge, posShort, ruleCh
 import { pitchSVG } from "../pitch";
 import { IC } from "../icons";
 import { gameRow } from "./results";
-import { scoreLine } from "../../domain/scoring";
+import { presetFor, replay, scoreLine } from "../../domain/scoring";
+import { capacity, defaultRounds, planGame, planPlays, planStale, planWaits, roundOptions, roundStart } from "../../domain/courtplan";
+import { tennisCfgText } from "./scoreboard";
 
 function posCounts(m: Match, ids: string[]): string {
   const c: Record<string, number> = {};
@@ -46,7 +49,7 @@ export function viewTeams(): string {
   if (k.teams === "tables") return h + tablesView(m);
   const cup = isCup(m);
   if (k.teams === "queue" && agreeValue(m, "mode") !== "double") return h + (cup ? cupView(m) : queueView(m));
-  if (tennisSingles(m)) return h + singlesView(m);
+  if (m.kind === "tennis") return h + tennisView(m, cup);
   if (k.teams === "draw" || k.teams === "queue") return h + drawView(m, cup) + (cup ? cupView(m) : "");
   return h + twoTeamsView(m);
 }
@@ -121,6 +124,73 @@ function rulesSection(m: Match): string {
   return h;
 }
 
+/* ---------- tenis: düzen ön anlaşmadan (Kural 22.2) ---------- */
+function tennisView(m: Match, cup: boolean): string {
+  if (tennisRotation(m)) return planView(m);
+  if (cup) return (tennisSingles(m) ? "" : drawView(m, true)) + cupView(m);
+  return tennisSingles(m) ? singlesView(m) : drawView(m);
+}
+
+/** Ön anlaşmadaki seçeneğin yazısı ("1 kort", "2 saat"). */
+function agreeText(m: Match, key: string): string {
+  const a = kindOf(m).agree.find((x) => x.key === key);
+  return a ? agreeLabel(a, agreeValue(m, key)) : "";
+}
+
+/* ---------- tenis kort sırası: kort süresi eşit paylaşılır (Kural 22.1–22.2) ---------- */
+function planView(m: Match): string {
+  const S = store.s;
+  const ids = active(S, m);
+  const size = tennisSingles(m) ? 1 : 2;
+  const courts = Number(agreeValue(m, "courts")) || 1;
+  const minutes = Number(agreeValue(m, "hours")) || 120;
+  const opts = roundOptions(ids.length, courts, size, minutes);
+  const cap = capacity(ids.length, courts, size);
+  const p = m.plan && m.plan.rounds.length ? m.plan : null;
+  const nm = (id: string) => (getP(S, m, id)?.name || "?").split(" ")[0];
+  let h = '<section class="section cup" aria-labelledby="h-plan"><div class="sec-head">' + IC.queue.replace("<svg", '<svg class="h2i"') + '<h2 id="h-plan">' + esc(t("planTitle")) + "</h2>" + ruleChip("22.2") + "</div>";
+  h += '<p class="small muted tight">' + esc(t("planHint", { n: ids.length, f: t(size === 1 ? "tnSingles" : "ttDoubles"), c: agreeText(m, "courts"), h: agreeText(m, "hours") })) + "</p>";
+  const wait = lineup(S, m).wait.length;
+  if (wait) h += '<p class="warnline small">' + esc(t("planWaitList", { n: wait })) + "</p>";
+  if (!opts.length) return h + '<p class="muted small m0">' + esc(t("planNeed", { k: 2 * size })) + "</p></section>" + resultsList(m);
+  if (cap.courts < courts) h += '<p class="small muted tight">' + esc(t("planCourtsUsed", { c: cap.courts })) + "</p>";
+  const sel = p && opts.some((o) => o.rounds === p.rounds.length) ? p.rounds.length : defaultRounds(opts, ids.length > cap.play);
+  h += '<label class="fld">' + esc(t("planRounds")) + '<select id="plan-r">' + opts.map((o) => '<option value="' + o.rounds + '"' + (o.rounds === sel ? " selected" : "") + ">" + esc(t(o.even ? "planOpt" : "planOptUneven", { r: o.rounds, s: o.slot, p: o.min, q: o.max })) + "</option>").join("") + "</select></label>";
+  h += '<button type="button" class="btn ' + (p ? "" : "primary ") + 'block mt-s" data-a="planMake"' + (p ? ' data-confirm="1"' : "") + ">" + IC.shuffle + esc(t(p ? "planRedo" : "planMake")) + "</button>";
+  if (p) {
+    const vals = [...planPlays(p).values()];
+    const mn = Math.min(...vals), mx = Math.max(...vals);
+    h += '<p class="cup-meta">' + esc(t("planMeta", { c: p.courts, r: p.rounds.length, s: p.slot }) + " · " + (mn === mx ? t("planEach", { n: mn }) : t("planEachUneven", { a: mn, b: mx }))) + "</p>";
+    h += '<p class="small muted tight">' + esc(planWaits(p) ? t("planShortFmt") : t("planAgreedFmt", { f: tennisCfgText({ cfg: presetFor(m, "tennis") }) })) + " " + ruleChip(planWaits(p) ? "22.2" : "22.3") + "</p>";
+    if (planStale(p, ids)) h += '<p class="warnline small">' + esc(t("planStale")) + "</p>";
+    p.rounds.forEach((r, ri) => {
+      h += '<h3 class="cup-r">' + esc(t("planRoundN", { n: ri + 1, t: roundStart(m, p, ri) })) + '</h3><ul class="cmatches">' + r.m.map((x, i) => planMatch(m, x, ri, i)).join("") + "</ul>";
+      if (r.rest.length) h += '<p class="small muted plan-rest">' + esc(t("planRest", { n: r.rest.map(nm).join(", ") })) + "</p>";
+    });
+    h += '<button type="button" class="btn primary block mt" data-a="planShare">' + IC.share + esc(t("planShare")) + "</button>";
+  }
+  return h + "</section>" + resultsList(m);
+}
+
+function planMatch(m: Match, x: { a: string[]; b: string[] }, r: number, i: number): string {
+  const g = planGame(m, r, i);
+  const st = g ? replay(g) : null;
+  const win = st && st.done ? st.win : null;
+  const side = (k: "a" | "b") => {
+    const lost = !!win && win !== "d" && win !== k;
+    return '<span class="cm-side' + (win === k ? " won" : "") + (lost ? " lost" : "") + '">' + esc(sideTxt(m, x[k])) + (win === k ? IC.check : "") + "</span>";
+  };
+  const score = g ? scoreLine(g) : "";
+  const status = win ? score || t("cupDecided") : g ? t("live") + (score ? " · " + score : "") : t("cupPlay");
+  const label = t("courtN", { n: i + 1 });
+  return '<li class="cmatch' + (win ? " done" : " ready") + (g && !win ? " live" : "") + '"><button type="button" class="cm-btn" data-a="planPlay" data-r="' + r + '" data-i="' + i + '" aria-label="' + esc(label + ": " + sideTxt(m, x.a) + " – " + sideTxt(m, x.b)) + '">' +
+    '<span class="cm-l">' + esc(label) + "</span>" + side("a") + side("b") + '<span class="cm-st">' + esc(status) + "</span></button></li>";
+}
+
+function resultsList(m: Match): string {
+  return m.games.length ? '<section class="section"><h2>' + esc(t("results")) + '</h2><ul class="games">' + m.games.slice().reverse().map((g) => gameRow(m, g)).join("") + "</ul></section>" : "";
+}
+
 /* ---------- tenis tekler: kura yok, maçlar katılımcılardan seçilir (Kural 22.2) ---------- */
 function singlesView(m: Match): string {
   let h = '<section class="section"><div class="sec-head">' + kindIcon(m).replace("<svg", '<svg class="h2i"') + "<h2>" + esc(t("tnSingles")) + "</h2></div>" +
@@ -159,7 +229,7 @@ function drawView(m: Match, cup = false): string {
 
 /** Turnuvaya girecek taraflar: teklerde katılımcılar, çiftlerde/ayak tenisinde kura takımları. */
 export function cupSides(m: Match): string[][] {
-  const singles = m.kind === "tabletennis" && agreeValue(m, "mode") !== "double";
+  const singles = (m.kind === "tabletennis" && agreeValue(m, "mode") !== "double") || tennisSingles(m);
   if (singles) return active(store.s, m).map((id) => [id]);
   const d = m.draw && m.draw.game === "teams" ? m.draw : null;
   return d ? d.groups.filter((g) => g.length === d.size) : [];
@@ -202,10 +272,11 @@ function cupMatch(m: Match, bm: BMatch, total: number): string {
 function cupView(m: Match): string {
   const sides = cupSides(m);
   const bo = Number(agreeValue(m, "bo")) || 3;
-  let h = '<section class="section cup" aria-labelledby="h-cup"><div class="sec-head">' + IC.trophy.replace("<svg", '<svg class="h2i"') + '<h2 id="h-cup">' + esc(t("cupTitle")) + "</h2>" + ruleChip("20.1") + "</div>";
-  h += '<p class="small muted tight">' + esc(m.kind === "tabletennis" ? t("cupHintTT", { bo }) : t("cupHint")) + "</p>";
+  const tn = m.kind === "tennis";
+  let h = '<section class="section cup" aria-labelledby="h-cup"><div class="sec-head">' + IC.trophy.replace("<svg", '<svg class="h2i"') + '<h2 id="h-cup">' + esc(t("cupTitle")) + "</h2>" + ruleChip(tn ? "22.2" : "20.1") + "</div>";
+  h += '<p class="small muted tight">' + esc(m.kind === "tabletennis" ? t("cupHintTT", { bo }) : tn ? t("cupHintTN", { f: tennisCfgText({ cfg: presetFor(m, "tennis") }) }) : t("cupHint")) + "</p>";
   if (!m.bracket || !m.bracket.seeds.length) {
-    if (sides.length < 2) return h + '<p class="muted small m0">' + esc(m.kind === "tabletennis" && agreeValue(m, "mode") !== "double" ? t("needPlayers") : t("cupNeedDraw")) + "</p></section>";
+    if (sides.length < 2) return h + '<p class="muted small m0">' + esc((m.kind === "tabletennis" && agreeValue(m, "mode") !== "double") || tennisSingles(m) ? t("needPlayers") : t("cupNeedDraw")) + "</p></section>";
     return h + '<button type="button" class="btn primary block" data-a="cupStart">' + IC.shuffle + esc(t("cupStart", { n: sides.length })) + "</button></section>";
   }
   const rounds = resolveBracket(m.bracket, m.games);

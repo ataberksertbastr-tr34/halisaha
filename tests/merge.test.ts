@@ -8,7 +8,7 @@ import { billOf, freezeBill } from "../src/domain/money";
 import { accounts, cashAt, markPaid, settleId } from "../src/domain/ledger";
 import { swapPlayers } from "../src/domain/teams";
 import { addInfraction } from "../src/domain/discipline";
-import type { Att, Game, LogEntry, Match, Payment, State } from "../src/domain/types";
+import type { Att, CourtPlan, Game, LogEntry, Match, Payment, State } from "../src/domain/types";
 import { SCHEMA_VERSION } from "../src/domain/schema";
 import { attSnapshot, logChanges } from "../src/domain/attlog";
 import { allIn, match, player, roster, state } from "./helpers/factory";
@@ -1350,5 +1350,42 @@ describe("şema v10: tenis etkinliği ve set skorları", () => {
     const out = m1(merge3(b, l, r)).games[0];
     expect(out.pts).toEqual(["s6-4", "a", "a", "b"]);
     expect(out.a).toEqual(["p2", "p0"]);
+  });
+});
+
+describe("şema v11: tenis kort sırası (Kural 22.2)", () => {
+  const base = (): State => {
+    const m = allIn(match("m1", { kind: "tennis", agree: { fmt: "2", org: "rot", courts: "1", hours: "120" } }), ["p0", "p1", "p2", "p3", "p4"]);
+    const s = migrate(state(roster(5), [m]));
+    s.updatedAt = T0;
+    return s;
+  };
+  const plan = (first: string): CourtPlan => ({ courts: 1, slot: 24, size: 2, rounds: [
+    { m: [{ a: [first, "p1"], b: ["p2", "p3"] }], rest: ["p4"] },
+    { m: [{ a: ["p4", "p2"], b: [first, "p3"] }], rest: ["p1"] },
+  ] });
+  const game = (id: string, slot: string): Game => ({ id, type: "tennis", label: id, a: ["p0", "p1"], b: ["p2", "p3"], cfg: { to: 4, last: 4, bestOf: 1, by2: true, serve: "" }, pts: ["a"], first: "a", done: false, at: "2026-12-19", slot });
+
+  it("bir cihazda çıkarılan plan ve öbüründe açılan maç birleşir; maçın turdaki yeri korunur", () => {
+    const b = base();
+    m1(b).plan = plan("p0");
+    const l = fork(b, TL), r = fork(b, TR);
+    m1(r).games.push(game("g1", "0-0"));
+    m1(l).games.push(game("g2", "1-0"));
+    const out = m1(merge3(b, l, r));
+    expect(out.plan).toEqual(plan("p0"));
+    expect(out.games.map((g) => [g.id, g.slot]).sort()).toEqual([["g1", "0-0"], ["g2", "1-0"]]);
+    expect(merge3(b, l, r).v).toBe(SCHEMA_VERSION);
+  });
+
+  it("iki cihazda ayrı ayrı yeniden çıkarılan plan karışmaz: turlar bütün olarak tek cihazdan gelir", () => {
+    const b = base();
+    m1(b).plan = plan("p0");
+    const l = fork(b, TL), r = fork(b, TR);
+    // Biri yalnızca turları, öbürü yalnızca tur süresini değiştirdi: alan alan birleşse karışık plan çıkardı
+    m1(l).plan = plan("p4");
+    m1(r).plan = { ...plan("p0"), slot: 30 };
+    const out = m1(merge3(b, l, r)).plan!;
+    expect([plan("p4"), { ...plan("p0"), slot: 30 }]).toContainEqual(out);
   });
 });

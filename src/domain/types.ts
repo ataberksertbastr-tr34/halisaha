@@ -167,6 +167,24 @@ export interface Game {
   win?: "a" | "b" | "d";
   done: boolean;
   at: string;
+  /** Tenis kort sırasındaki yeri: "tur-kort" (Kural 22.2) */
+  slot?: string;
+}
+
+/**
+ * Tenis kort sırası (Kural 22.2): kort sayısından fazla katılımcı varsa kort süresi
+ * bekleyenlerle eşit paylaşılır. Turlar planlandığı gibi saklanır (oyuncu ayrılsa da
+ * paylaşılan plan değişmez); maçlar Game.slot ile turdaki yerine bağlanır.
+ */
+export interface CourtPlan {
+  /** Kullanılan kort sayısı */
+  courts: number;
+  /** Tur süresi (dk) */
+  slot: number;
+  /** Taraf başına oyuncu: 1 tekler, 2 çiftler */
+  size: number;
+  /** Turlar: kort kort maçlar ve bekleyenler */
+  rounds: { m: { a: string[]; b: string[] }[]; rest: string[] }[];
 }
 
 /** Kura: kıraathane masaları, ayak tenisi takımları, masa tenisi çiftleri (Kural 19.1, 20.6, 21.1). */
@@ -300,6 +318,8 @@ export interface Match {
   injured: Record<string, boolean>;
   /** Turnuva tablosu (Kural 20.1) */
   bracket?: Bracket;
+  /** Tenis kort sırası (Kural 22.2) */
+  plan?: CourtPlan;
   /** Kıraathane puan cetvelleri (Kural 21.1–21.2) */
   sheets: Sheet[];
   /** Üç korner bir penaltı (Kural 7.6): tarafların üst üste korner serisi */

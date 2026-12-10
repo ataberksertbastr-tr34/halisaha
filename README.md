@@ -305,6 +305,17 @@ Eşitleme açıksa veriler bulutta da durur; yine de arada bir yedek almak iyidi
   dengeli dağılır, eşleşmeye dokununca skor tabelası açılır, kazanan bir
   sonraki tura kendiliğinden çıkar, şampiyon ilan edilir ve tablo tek
   dokunuşla paylaşılır. Masa tenisi turnuvasında maçlar 5 oyunda 3 olur.
+  Tenis turnuvası (Kural 22.2) teklerde katılımcılardan, çiftlerde kuradaki
+  çiftlerden kurulur; maçlar tenis skor tabelasında anlaşılan formatla oynanır.
+- **Tenis kort sırası (Kural 22.1–22.2):** "Düzen: Kort sırası" seçilince
+  kort sayısı (1–4) ve kort süresine (1–3 saat) göre turlar çıkarılır; kort
+  süresi bekleyenlerle eşit paylaşılır (önce en az oynayan ve en son bekleyen
+  girer), eşleşmeler seviyeye göre dengelenir, aynı eş ve rakip tekrarı
+  azaltılır. Tur sayısı seçilir (ör. 5 kişi 1 kortta: 5 tur × 24 dk, herkes 4
+  tur oynar), her turun saati ve bekleyeni görünür. Bekleyen varsa maçlar tek
+  kısa set (4 oyun, 4-4'te tie-break), yoksa anlaşılan format. Kort maçına
+  dokununca skor tabelası açılır; sıra WhatsApp'a sonuçlarıyla paylaşılır.
+  Kontenjanı aşan yedekler uyarıyla gösterilir.
 - **Puan cetveli (Kural 21.1–21.2):** kıraathanede her masa için el el puan;
   usul masada seçilir (101'de düşük, batak/king/pişti/puanlı okeyde yüksek
   toplam kazanır, okey 20'den başlar) ve el yazıldıktan sonra değişmez. Toplam
