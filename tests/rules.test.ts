@@ -7,22 +7,33 @@ const md = readFileSync(new URL("../KURALLAR.md", import.meta.url), "utf8");
 const book = parseRules(md);
 
 describe("kural kitabı", () => {
-  it("başlık, alt başlık, 13 altın kural (iki grup) ve 21 bölüm", () => {
+  it("başlık, alt başlık, 13 altın kural (iki grup) ve 22 bölüm", () => {
     expect(book.title).toBe("Halı Saha ve Etkinlik Kuralları");
     expect(book.subtitle).toMatch(/^Predators/);
     expect(book.intro.length).toBeGreaterThan(40);
     expect(book.golden).toHaveLength(13);
     expect(book.goldenGroups.map((g) => [g.title, g.items.length])).toEqual([["Halı sahada", 10], ["Grupta ve etkinliklerde", 3]]);
     expect(book.golden[2].text).toContain("IBAN");
-    expect(book.sections.map((s) => s.num)).toEqual(Array.from({ length: 21 }, (_, i) => String(i + 1)));
+    expect(book.sections.map((s) => s.num)).toEqual(Array.from({ length: 22 }, (_, i) => String(i + 1)));
     expect(book.notes).toHaveLength(3);
   });
   it("üç kısım: halı saha, grup, etkinlikler", () => {
     expect(book.parts.map((p) => p.num + " " + p.title)).toEqual(["1 Halı Saha", "2 Grup ve Uygulama", "3 Etkinlikler"]);
     expect(book.sections.filter((s) => s.part === "1").map((s) => s.num)).toEqual(["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]);
     expect(book.sections.filter((s) => s.part === "2").map((s) => s.num)).toEqual(["13", "14"]);
-    expect(book.sections.filter((s) => s.part === "3").map((s) => s.title)).toEqual(["Etkinliklerde Genel Kurallar", "Paintball", "Airsoft", "Voleybol", "Ayak Tenisi", "Masa Tenisi", "Kıraathane"]);
+    expect(book.sections.filter((s) => s.part === "3").map((s) => s.title)).toEqual(["Etkinliklerde Genel Kurallar", "Paintball", "Airsoft", "Voleybol", "Ayak Tenisi", "Masa Tenisi", "Kıraathane", "Tenis"]);
     expect(sectionOf(book, "17.4")?.title).toBe("Airsoft");
+  });
+  it("Bölüm 22: tenis (kort, format, sayı, tie-break, servis, oyun, kararlar, düzen)", () => {
+    expect(sectionOf(book, "22.3")?.title).toBe("Tenis");
+    expect(book.sections[21].items.map((i) => i.id + " " + i.title)).toEqual([
+      "22.1 Kort ve ücret", "22.2 Format ve kort sırası", "22.3 Sayı sistemi", "22.4 Tie-break",
+      "22.5 Servis", "22.6 Top oyunda", "22.7 Kararlar", "22.8 Ekipman ve kort düzeni",
+    ]);
+    expect(findRule(book, "22.3")!.text).toMatch(/15, 30, 40/);
+    expect(findRule(book, "22.4")!.text).toMatch(/7 sayıya/);
+    expect(findRule(book, "15.1")!.text).toMatch(/masa tenisi, tenis ve kıraathane/);
+    expect(book.notes[0]).toMatch(/etkinlikler \(Bölüm 15–22\)/);
   });
   it("vurgulu maddeler: sıfır tolerans ve güvenlik", () => {
     const flagged = book.sections.flatMap((s) => s.items).filter((i) => i.flag).map((i) => i.id + " " + i.flag);
@@ -45,7 +56,7 @@ describe("kural kitabı", () => {
     expect(r.text).toMatch(/^Saha ücreti maça çıkmadan önce/);
     expect(book.sections[0].items.map((i) => i.id)).toEqual(["1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7", "1.8", "1.9"]);
     const total = book.sections.reduce((n, s) => n + s.items.length, 0);
-    expect(total).toBe(122); // grep -c "^\*\*N.N " KURALLAR.md
+    expect(total).toBe(130); // grep -c "^\*\*N.N " KURALLAR.md
   });
   it("Bölüm 14: uygulama kullanımda, esas alınan kayıt (Kural 14.1–14.4)", () => {
     expect(book.sections[13].items.map((i) => i.id + " " + i.title)).toEqual([
@@ -80,7 +91,7 @@ describe("kural kitabı", () => {
     expect(txt.trim().endsWith("— Predators · Halı Saha ve Etkinlik Kuralları")).toBe(true);
     expect(sectionShareText(book, "99")).toBe("");
   });
-  it("kitap paylaşımı: Predators tanıtımı, giriş, altın kurallar, 21 bölümün bütün maddeleri ve yaptırımlar", () => {
+  it("kitap paylaşımı: Predators tanıtımı, giriş, altın kurallar, 22 bölümün bütün maddeleri ve yaptırımlar", () => {
     const txt = bookShareText(book);
     expect(txt.split("\n")[0]).toBe("📘 *HALI SAHA VE ETKİNLİK KURALLARI*");
     expect(txt).toContain(PREDATORS_ABOUT);

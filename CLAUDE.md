@@ -1,10 +1,10 @@
 # Predators · Organizatör – proje notları
 
 ## Bu proje ne?
-Predators grubunda haftada iki halı saha maçı ve paintball, airsoft, voleybol, ayak tenisi, masa tenisi, kıraathane gibi etkinlikleri organize eden tek bir kişinin (organizatör) telefonunda her gün kullandığı uygulama. Organizatör kadroyu toplar, sahayı/mekânı ayarlar, takımları ve kurayı kurar, ücreti toplar, disiplini yürütür. Uygulamanın tek amacı bu işi hızlandırmak.
+Predators grubunda haftada iki halı saha maçı ve paintball, airsoft, voleybol, ayak tenisi, masa tenisi, tenis, kıraathane gibi etkinlikleri organize eden tek bir kişinin (organizatör) telefonunda her gün kullandığı uygulama. Organizatör kadroyu toplar, sahayı/mekânı ayarlar, takımları ve kurayı kurar, ücreti toplar, disiplini yürütür. Uygulamanın tek amacı bu işi hızlandırmak.
 
 - Başlangıç kodu: `index.html` (bağımlılıksız, tek dosya, vanilla JS).
-- Grup kuralları: `KURALLAR.md` ("Halı Saha ve Etkinlik Kuralları": 3 kısım, 21 bölüm, altın kurallar, yaptırımlar tablosu). Uygulamadaki iş kuralları bunlarla tutarlı olmalı: 24 saat kuralı (1.4), geç iptal payı öder (1.5, 15.3), habersiz gelmeyen sıranın sonuna (1.6), kaleciler ücretsiz (2.1), borçlu yazılamaz (2.4), kademeli yaptırım (9.3), etkinlik kuralları (Bölüm 15–21). Kod ve metinlerde madde numarasıyla atıf yapılır.
+- Grup kuralları: `KURALLAR.md` ("Halı Saha ve Etkinlik Kuralları": 3 kısım, 22 bölüm, altın kurallar, yaptırımlar tablosu). Uygulamadaki iş kuralları bunlarla tutarlı olmalı: 24 saat kuralı (1.4), geç iptal payı öder (1.5, 15.3), habersiz gelmeyen sıranın sonuna (1.6), kaleciler ücretsiz (2.1), borçlu yazılamaz (2.4), kademeli yaptırım (9.3), etkinlik kuralları (Bölüm 15–22). Kod ve metinlerde madde numarasıyla atıf yapılır.
 
 ## Değişmez kurallar
 - Arayüz dili Türkçe (İngilizce seçeneği korunur). Türkçe karakter, büyük/küçük harf ve alfabetik sıralama doğru olmalı (`localeCompare(..., "tr")`).
