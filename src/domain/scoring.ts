@@ -8,9 +8,11 @@
  *  - Masa tenisi (Kural 20.1, 20.3): oyunlar 11'e, 2 fark; herkes art arda
  *    2 servis atar, 10-10'dan sonra servis her sayıda değişir; bir oyunda ilk
  *    servisi atan, sonraki oyunda ilk servisi karşılar.
- *  - Tenis (Kural 22.3–22.4): set 6 oyun ve 2 fark, 6-6'da tie-break (7-6);
- *    kısa sette 4 oyun; maç 3 sette 2; istenirse üçüncü set yerine 10 sayılık
- *    maç tie-break'i. Maç sonunda girilen set skorları "s6-4" olarak tutulur.
+ *  - Tenis (Kural 22.3–22.7): oyun 15-30-40, 40-40'ta iki sayı fark; set 6 oyun
+ *    ve 2 fark, 6-6'da 7 sayılık tie-break (7-6); kısa sette 4 oyun; maç 3 sette 2;
+ *    istenirse üçüncü set yerine 10 sayılık maç tie-break'i. Sayı sayı tutulan maçta
+ *    kayıtlar "a"/"b"; maç sonunda girilen set skorları "s6-4". İkisi aynı oyunda
+ *    art arda olabilir (önce girilen setler, sonra canlı sayılar).
  *  - Tavla (Kural 21.4): 5 sayıya, mars 2 sayı ("a2").
  */
 import type { Game, GameCfg, GameType, Match } from "./types";
@@ -34,6 +36,26 @@ export interface GameState {
   target: number;
   /** Set/oyun puanı: bir sayı sonra set ya da maç bitebilir */
   point: Side | null;
+  /** Tenis maçının canlı ayrıntısı (yalnızca tenis) */
+  tn?: TennisLive;
+}
+
+/** Tenis: süren oyunun ayrıntısı (Kural 22.3–22.7). */
+export interface TennisLive {
+  /** Süren oyunun sayıları (normal oyunda 0,1,2,3… = 0,15,30,40; tie-break'te sayı) */
+  pts: [number, number];
+  /** Tie-break: 6-6'da set tie-break'i ya da üçüncü set yerine maç tie-break'i */
+  tb: "" | "set" | "match";
+  /** Servisi atan oyuncu (çiftlerde eşler oyunları sırayla atar, Kural 22.5) */
+  serverId: string;
+  /** Servis kortun hangi yarısından: sağ (r) ya da sol (l) (Kural 22.5) */
+  court: "r" | "l";
+  /** Son sayıdan sonra taraflar değişmeli (Kural 22.4, 22.7) */
+  change: boolean;
+  /** Sıradaki sayı maçı, seti ya da karşılayanın oyununu (break) kazandırır */
+  mp: Side | null;
+  sp: Side | null;
+  bp: Side | null;
 }
 
 const idx = (x: Side) => (x === "a" ? 0 : 1);
@@ -81,38 +103,115 @@ export function tennisSetLive(cfg: GameCfg, i: number, a: number, b: number): bo
   return hi < cfg.to || (hi === cfg.to && lo >= cfg.to - 1);
 }
 
-function replayTennis(g: Pick<Game, "cfg" | "pts" | "first" | "win">): GameState {
+type TennisGame = Pick<Game, "cfg" | "pts" | "first" | "win"> & { a?: string[]; b?: string[] };
+
+/** Tie-break hedefi: set tie-break'i 7, maç tie-break'i anlaşılan sayı (Kural 22.4). */
+const TB_TO = 7;
+
+function replayTennis(g: TennisGame, look = true): GameState {
   const cfg = g.cfg;
+  const G = cfg.to;
   const need = Math.ceil(Math.max(1, cfg.bestOf) / 2);
   const sets: [number, number][] = [];
-  let cur: [number, number] = [0, 0];
+  let games: [number, number] = [0, 0];
+  let p: [number, number] = [0, 0];
   const won: [number, number] = [0, 0];
   let done = false;
   let win: Side | "d" | null = null;
-  for (const raw of g.pts) {
-    if (done) break;
-    const m = /^s(\d+)-(\d+)$/.exec(raw);
-    if (!m) continue;
-    const a = Number(m[1]), b = Number(m[2]);
-    const w = tennisSetWinner(cfg, sets.length, a, b);
-    if (!w) {
-      // Yarım kalan set (süre bitti): yalnızca son kayıt olabilir
-      cur = [a, b];
-      break;
-    }
+  /** Servis sırası sayacı: her oyun bir sıra, tie-break de tek oyun sayılır (Kural 22.4–22.5) */
+  let turn = 0;
+  let change = false;
+  const tbKind = (): TennisLive["tb"] => (isMatchTiebreak(cfg, sets.length) ? "match" : games[0] === G && games[1] === G ? "set" : "");
+  const endSet = (a: number, b: number, w: Side) => {
     sets.push([a, b]);
     won[idx(w)]++;
+    games = [0, 0];
+    p = [0, 0];
     if (won[idx(w)] >= need) {
       done = true;
       win = w;
+    }
+  };
+  for (const raw of g.pts) {
+    if (done) break;
+    const s = /^s(\d+)-(\d+)$/.exec(raw);
+    if (s) {
+      // Elle girilen set: yalnızca set başında geçerli
+      if (games[0] || games[1] || p[0] || p[1]) continue;
+      change = false;
+      const a = Number(s[1]), b = Number(s[2]);
+      const mtb = isMatchTiebreak(cfg, sets.length);
+      const w = tennisSetWinner(cfg, sets.length, a, b);
+      if (w) {
+        turn += mtb ? 1 : a + b;
+        endSet(a, b, w);
+      } else if (mtb) p = [a, b];
+      else {
+        games = [a, b];
+        turn += a + b;
+      }
+      continue;
+    }
+    const pt = parsePt(raw);
+    if (!pt) continue;
+    const x = idx(pt.side), y = 1 - x;
+    change = false;
+    const kind = tbKind();
+    p[x]++;
+    if (kind) {
+      const to = kind === "match" ? cfg.last : TB_TO;
+      if (p[x] >= to && p[x] - p[y] >= 2) {
+        turn++;
+        if (kind === "match") endSet(p[0], p[1], pt.side);
+        else {
+          const gg: [number, number] = [G, G];
+          gg[x]++;
+          // 13 oyunluk set: tek sayı, taraf değişir (Kural 22.7)
+          change = true;
+          endSet(gg[0], gg[1], pt.side);
+        }
+      } else if ((p[0] + p[1]) % 6 === 0) change = true;
+      continue;
+    }
+    if (p[x] >= 4 && p[x] - p[y] >= 2) {
+      games[x]++;
+      p = [0, 0];
+      turn++;
+      change = (games[0] + games[1]) % 2 === 1;
+      const w = tennisSetWinner(cfg, sets.length, games[0], games[1]);
+      if (w) endSet(games[0], games[1], w);
     }
   }
   if (g.win) {
     done = true;
     win = g.win;
   }
-  const target = isMatchTiebreak(cfg, sets.length) ? cfg.last : cfg.to;
-  return { sets, cur, setsWon: won, done, win, server: null, target, point: null };
+  const tb = tbKind();
+  const target = tb === "match" ? cfg.last : cfg.to;
+  const cur: [number, number] = tb === "match" ? [p[0], p[1]] : games;
+  const n = p[0] + p[1];
+  const at = turn + (tb ? Math.ceil(n / 2) : 0);
+  const server: Side = at % 2 === 0 ? g.first : other(g.first);
+  const ids = (server === "a" ? g.a : g.b) || [];
+  const tn: TennisLive = { pts: [p[0], p[1]], tb, serverId: ids.length ? ids[Math.floor(at / 2) % ids.length] : "", court: n % 2 === 0 ? "r" : "l", change: change && !done, mp: null, sp: null, bp: null };
+  if (look && !done) {
+    for (const side of ["a", "b"] as Side[]) {
+      const next = replayTennis({ ...g, pts: [...g.pts, side], win: undefined }, false);
+      if (next.done && next.win === side) tn.mp = side;
+      else if (next.sets.length > sets.length) tn.sp = side;
+      else if (!tb && side !== server && next.cur[idx(side)] > games[idx(side)]) tn.bp = side;
+    }
+  }
+  return { sets, cur, setsWon: won, done, win, server: done ? null : server, target, point: tn.mp || tn.sp, tn };
+}
+
+/** Tenis sayısının ekranda yazılışı: 0, 15, 30, 40, AV; tie-break'te sayının kendisi. */
+export function tennisPointText(tn: TennisLive, adv: string): [string, string] {
+  const [a, b] = tn.pts;
+  if (tn.tb) return [String(a), String(b)];
+  if (a >= 3 && b >= 3) return a === b ? ["40", "40"] : a > b ? [adv, "40"] : ["40", adv];
+  const L = ["0", "15", "30", "40"];
+  return [L[a], L[b]];
 }
 
 /**
@@ -139,6 +238,10 @@ export function setTennisSets(g: Game, rows: [number, number][]): TennisErr | nu
     if (i < list.length - 1) return { err: tb ? "tiebreak" : "set", n: i + 1 };
     if (!tennisSetLive(cfg, i, a, b)) return { err: tb ? "tiebreak" : "set", n: i + 1 };
   }
+  // Satırlar ekrandakiyle aynıysa (sayı sayı tutulan maç) kayıtlara dokunma
+  const st = replay(g);
+  const now = [...st.sets, ...(st.cur[0] || st.cur[1] ? [st.cur] : [])];
+  if (now.length === list.length && now.every((r, i) => r[0] === list[i][0] && r[1] === list[i][1])) return null;
   g.pts = list.map(([a, b]) => "s" + a + "-" + b);
   const decided = won[0] >= need || won[1] >= need;
   if (decided) delete g.win;
@@ -146,7 +249,7 @@ export function setTennisSets(g: Game, rows: [number, number][]): TennisErr | nu
   return null;
 }
 
-export function replay(g: Pick<Game, "cfg" | "pts" | "first" | "win"> & { type?: GameType }): GameState {
+export function replay(g: Pick<Game, "cfg" | "pts" | "first" | "win"> & { type?: GameType; a?: string[]; b?: string[] }): GameState {
   if (g.type === "tennis") return replayTennis(g);
   const cfg = g.cfg;
   const need = Math.ceil(Math.max(1, cfg.bestOf) / 2);

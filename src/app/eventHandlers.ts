@@ -213,7 +213,7 @@ registerActions({
       advanceQueue(m, g);
       buzz();
       if (st.win === "a" || st.win === "b") toast(t("winnerIs", { n: sideName(m, st.win === "a" ? g.a : g.b) }));
-    } else if (st.point) buzz();
+    } else if (st.point || st.tn?.change) buzz();
     commit();
     refreshScoreboard(g.id);
   },
@@ -225,8 +225,19 @@ registerActions({
   },
   ptServe: (ds) => {
     const f = findGame(ds.id!);
-    if (!f || f.g.pts.length) return;
+    // Tenis: servis sırası skoru etkilemez, yanlış başlandıysa her an düzeltilebilir (Kural 22.5)
+    if (!f || (f.g.pts.length && f.g.type !== "tennis")) return;
     f.g.first = other(f.g.first);
+    commit();
+    refreshScoreboard(f.g.id);
+  },
+  /** Tenis çiftleri: servisi eşi atsın (Kural 22.5, eşler oyunları sırayla servis atar). */
+  tnPartner: (ds) => {
+    const f = findGame(ds.id!);
+    if (!f || f.g.type !== "tennis") return;
+    const side = ds.side === "b" ? "b" : "a";
+    if (f.g[side].length < 2) return;
+    f.g[side] = [...f.g[side]].reverse();
     commit();
     refreshScoreboard(f.g.id);
   },

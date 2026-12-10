@@ -1340,4 +1340,15 @@ describe("şema v10: tenis etkinliği ve set skorları", () => {
     const out = m1(merge3(b, l, r)).games[0].pts;
     expect([["s6-4", "s6-2"], ["s4-6", "s3-6"]]).toContainEqual(out);
   });
+
+  it("canlı tutulan sayılar ve çiftlerde değiştirilen servis sırası öbür cihaza geçer (Kural 22.5)", () => {
+    const b = tennisBase();
+    m1(b).games = [{ ...game("g1", "p0", "p1", ["s6-4"]), a: ["p0", "p2"], b: ["p1", "p3"] }];
+    const l = fork(b, TL), r = fork(b, TR);
+    m1(l).games[0].pts = ["s6-4", "a", "a", "b"];
+    m1(l).games[0].a = ["p2", "p0"];
+    const out = m1(merge3(b, l, r)).games[0];
+    expect(out.pts).toEqual(["s6-4", "a", "a", "b"]);
+    expect(out.a).toEqual(["p2", "p0"]);
+  });
 });

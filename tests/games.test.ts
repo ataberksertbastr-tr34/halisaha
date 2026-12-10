@@ -1,9 +1,9 @@
 /**
  * Skor tabelası (voleybol 18.2, ayak tenisi 19.5, masa tenisi 20.1/20.3,
- * tenis 22.3/22.4, tavla 21.4), kura (19.1, 21.1), kazanan kalır (20.7) ve araç paylaşımı (15.8).
+ * tenis 22.3–22.7, tavla 21.4), kura (19.1, 21.1), kazanan kalır (20.7) ve araç paylaşımı (15.8).
  */
 import { describe, expect, it } from "vitest";
-import { addPoint, gamesTally, isMatchTiebreak, newGame, presetFor, replay, resultGame, scoreLine, setTennisSets, tennisSetLive, tennisSetWinner, undoPoint, winnerOf, keeperRotation } from "../src/domain/scoring";
+import { addPoint, gamesTally, isMatchTiebreak, newGame, presetFor, replay, resultGame, scoreLine, setTennisSets, tennisPointText, tennisSetLive, tennisSetWinner, undoPoint, winnerOf, keeperRotation } from "../src/domain/scoring";
 import { drawTables, drawTeams, partners, queueResult, startQueue, syncQueue } from "../src/domain/draw";
 import { cleanCars, newCar, perHead, seatsLeft, unassigned } from "../src/domain/cars";
 import { gameRecord, eventTable } from "../src/domain/stats";
@@ -328,5 +328,200 @@ describe("tenis: set skorları (Kural 22.3–22.4)", () => {
     m.games.push(g);
     expect(gameRecord(m, "p1")).toEqual({ w: 1, l: 0, g: 1 });
     expect(gameRecord(m, "p0")).toEqual({ w: 0, l: 1, g: 1 });
+  });
+});
+
+describe("tenis: canlı skor (Kural 22.3–22.7)", () => {
+  const ev = (sets?: string) => match("t", { kind: "tennis", agree: sets ? { sets } : {} });
+  const game = (sets?: string, a = ["x"], b = ["y"], first: "a" | "b" = "a") => newGame(ev(sets), "tennis", a, b, "1. maç", "2026-10-17", first);
+  const tn = (g: Game) => replay(g).tn!;
+  const txt = (g: Game) => tennisPointText(tn(g), "AV").join("-");
+  /** side tarafına n oyun kazandırır (her oyun 4 sayı, karşı taraf sayı alamaz). */
+  const games = (g: Game, side: "a" | "b", n = 1) => play(g, side.repeat(4 * n));
+
+  it("oyun 15-30-40; 40-40 beraberlikte üst üste iki sayı alan kazanır (22.3)", () => {
+    const g = game();
+    expect(txt(g)).toBe("0-0");
+    const seen: string[] = [];
+    for (const ch of "aaabbb") {
+      play(g, ch);
+      seen.push(txt(g));
+    }
+    expect(seen).toEqual(["15-0", "30-0", "40-0", "40-15", "40-30", "40-40"]);
+    play(g, "a");
+    expect(txt(g)).toBe("AV-40");
+    play(g, "b");
+    expect(txt(g)).toBe("40-40");
+    play(g, "b");
+    expect(txt(g)).toBe("40-AV");
+    play(g, "b");
+    expect(replay(g)).toMatchObject({ cur: [0, 1], sets: [] });
+    expect(tn(g).pts).toEqual([0, 0]);
+    expect(scoreLine(g)).toBe("0-1");
+  });
+
+  it("set 6 oyun ve 2 fark; taraflar tek sayılı oyunlardan sonra değişir (22.3, 22.7)", () => {
+    const g = game();
+    const change: boolean[] = [];
+    for (let i = 0; i < 4; i++) {
+      games(g, "a");
+      change.push(tn(g).change);
+    }
+    expect(change).toEqual([true, false, true, false]);
+    games(g, "b", 4);
+    expect(replay(g).cur).toEqual([4, 4]);
+    games(g, "a", 2);
+    // 6-4: on oyun (çift), taraf değişmez; yeni setin ilk oyunundan sonra değişir
+    expect(replay(g)).toMatchObject({ sets: [[6, 4]], cur: [0, 0], setsWon: [1, 0], done: false });
+    expect(tn(g).change).toBe(false);
+    games(g, "b");
+    expect(tn(g).change).toBe(true);
+    // 6-5 bitmez, 7-5 biter
+    const h = game();
+    games(h, "a", 5);
+    games(h, "b", 5);
+    games(h, "a");
+    expect(replay(h).cur).toEqual([6, 5]);
+    games(h, "a");
+    expect(replay(h).sets).toEqual([[7, 5]]);
+  });
+
+  it("servis her oyunda değişir, ilk sayı sağdan, sonra her sayıda taraf değişir (22.5)", () => {
+    const g = game(undefined, ["x"], ["y"], "b");
+    expect([replay(g).server, tn(g).serverId, tn(g).court]).toEqual(["b", "y", "r"]);
+    play(g, "a");
+    expect(tn(g).court).toBe("l");
+    play(g, "a");
+    expect(tn(g).court).toBe("r");
+    play(g, "aa");
+    expect([replay(g).server, tn(g).serverId, tn(g).court]).toEqual(["a", "x", "r"]);
+    // Maç bitince servis gösterilmez
+    const one = game("bo1");
+    games(one, "a", 6);
+    expect(replay(one)).toMatchObject({ done: true, win: "a", server: null });
+  });
+
+  it("çiftlerde eşler oyunları sırayla servis atar; sıra elle değiştirilebilir (22.5)", () => {
+    const g = game(undefined, ["x1", "x2"], ["y1", "y2"]);
+    const order: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      order.push(tn(g).serverId);
+      games(g, i % 2 ? "b" : "a");
+    }
+    expect(order).toEqual(["x1", "y1", "x2", "y2", "x1"]);
+    // Sıradaki (6.) oyunu y1 atar; eşi atacaksa takımın sırası ters çevrilir
+    expect(tn(g).serverId).toBe("y1");
+    g.b = ["y2", "y1"];
+    expect(tn(g).serverId).toBe("y2");
+  });
+
+  it("6-6'da 7 sayılık tie-break: servis 1-2-2, 6 sayıda taraf değişir; 7-6 ile set biter (22.4)", () => {
+    const g = game();
+    for (let i = 0; i < 6; i++) {
+      games(g, "a");
+      games(g, "b");
+    }
+    expect(replay(g).cur).toEqual([6, 6]);
+    expect(tn(g).tb).toBe("set");
+    // 12 oyun oynandı: sırası gelen (a) ilk sayıyı atar, sonra her iki sayıda değişir
+    const srv: string[] = [];
+    const courts: string[] = [];
+    for (const ch of "abab") {
+      srv.push(replay(g).server!);
+      courts.push(tn(g).court);
+      play(g, ch);
+    }
+    expect(srv).toEqual(["a", "b", "b", "a"]);
+    expect(courts).toEqual(["r", "l", "r", "l"]);
+    expect(txt(g)).toBe("2-2");
+    play(g, "ab");
+    expect(tn(g).change).toBe(true);
+    play(g, "a");
+    expect(tn(g).change).toBe(false);
+    play(g, "aa");
+    expect(txt(g)).toBe("6-3");
+    expect(tn(g).sp).toBe("a");
+    play(g, "a");
+    expect(replay(g)).toMatchObject({ sets: [[7, 6]], cur: [0, 0] });
+    // 13 oyunluk set: taraf değişir; yeni seti tie-break'te ilk sayıyı karşılayan açar
+    expect(tn(g).change).toBe(true);
+    expect(replay(g).server).toBe("b");
+  });
+
+  it("maç tie-break'i 10 sayı ve 2 fark; skor satırına sayıyla yazılır (22.4)", () => {
+    const g = game("bo3m");
+    games(g, "a", 6);
+    games(g, "b", 6);
+    expect(tn(g)).toMatchObject({ tb: "match" });
+    expect(replay(g).target).toBe(10);
+    play(g, times("a", 9) + times("b", 9));
+    expect(replay(g).cur).toEqual([9, 9]);
+    expect([tn(g).mp, tn(g).sp]).toEqual([null, null]);
+    play(g, "a");
+    expect(tn(g).mp).toBe("a");
+    play(g, "b");
+    play(g, "bb");
+    expect(replay(g)).toMatchObject({ done: true, win: "b", sets: [[6, 0], [0, 6], [10, 12]] });
+    expect(scoreLine(g)).toBe("6-0, 0-6, 10-12");
+    expect(addPoint(g, "a")).toBe(false);
+  });
+
+  it("kısa setler 4 oyuna, 4-4'te tie-break (22.3)", () => {
+    const g = game("short");
+    for (let i = 0; i < 4; i++) {
+      games(g, "a");
+      games(g, "b");
+    }
+    expect(tn(g).tb).toBe("set");
+    play(g, times("b", 7));
+    expect(replay(g)).toMatchObject({ sets: [[4, 5]], setsWon: [0, 1] });
+  });
+
+  it("maç, set ve break sayısı uyarıları", () => {
+    const g = game();
+    // İlk oyunda a servis atar; 0-40'ta karşılayan b'nin break sayısı
+    play(g, "bbb");
+    expect([tn(g).bp, tn(g).sp, tn(g).mp]).toEqual(["b", null, null]);
+    // 40-40'ta kimsenin sayısı yok
+    play(g, "aaa");
+    expect([tn(g).bp, tn(g).sp, tn(g).mp, replay(g).point]).toEqual([null, null, null, null]);
+    // Servis atanın oyun sayısı break sayılmaz
+    play(g, "a");
+    expect(tn(g).bp).toBeNull();
+    const s = game();
+    games(s, "a", 5);
+    play(s, "aaa");
+    expect([tn(s).sp, tn(s).bp, replay(s).point]).toEqual(["a", null, "a"]);
+    const one = game("bo1");
+    games(one, "a", 5);
+    play(one, "aaa");
+    expect(tn(one).mp).toBe("a");
+  });
+
+  it("geri al son sayıyı siler; biten oyun da geri gelir", () => {
+    const g = game();
+    games(g, "a");
+    expect(replay(g).cur).toEqual([1, 0]);
+    undoPoint(g);
+    expect(replay(g).cur).toEqual([0, 0]);
+    expect(txt(g)).toBe("40-0");
+  });
+
+  it("elle girilen setlerden sonra canlı sayıyla devam edilir; aynı satırlar süren oyunu silmez", () => {
+    const g = game();
+    expect(setTennisSets(g, [[6, 4], [6, 6]])).toBeNull();
+    expect(tn(g).tb).toBe("set");
+    // 6-4 (10 oyun) + 6-6 (12 oyun): sıra a'da
+    expect(replay(g).server).toBe("a");
+    play(g, times("b", 7));
+    expect(replay(g)).toMatchObject({ sets: [[6, 4], [6, 7]], setsWon: [1, 1], done: false });
+    play(g, "aa");
+    expect(setTennisSets(g, [[6, 4], [6, 7], [0, 0]])).toBeNull();
+    expect(g.pts.slice(-2)).toEqual(["a", "a"]);
+    expect(txt(g)).toBe("30-0");
+    // Değişen satırlar set kaydı olarak yazılır
+    expect(setTennisSets(g, [[6, 4], [6, 7], [6, 2]])).toBeNull();
+    expect(g.pts).toEqual(["s6-4", "s6-7", "s6-2"]);
+    expect(winnerOf(g)).toBe("a");
   });
 });
