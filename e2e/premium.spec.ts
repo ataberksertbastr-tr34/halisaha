@@ -229,6 +229,24 @@ test("tenis: çiftler kurası, canlı skor, set skoruyla sonuç, maç tie-break'
   await page.locator('#modal [data-a="closeModal"]').last().click();
   await expect(page.locator(".games li")).toHaveCount(3);
   await noHorizontalScroll(page);
+
+  // Etkinlik bitince tenis tablosu: 2 çiftler + 1 tekler maçı, 4 oyuncu (Kural 22.3)
+  await page.locator('#tabs [data-v="match"]').click();
+  await page.locator('[data-a="finish"]').click();
+  await page.locator('#tabs [data-v="more"]').click();
+  await page.locator('#view [data-a="nav"][data-v="stats"]').click();
+  await page.locator('[data-a="season"][data-v="all"]').click();
+  const tn = page.locator("section", { has: page.locator("#h-tn") });
+  await expect(tn.locator("h2")).toHaveText("Tenis tablosu");
+  await expect(tn.locator("tbody tr")).toHaveCount(4);
+  const col = async (i: number) => (await tn.locator(`tbody tr td:nth-of-type(${i})`).allTextContents()).map(Number).reduce((a, b) => a + b, 0);
+  expect(await col(2)).toBe(10);
+  expect(await col(3)).toBe(5);
+  expect(await col(3) + (await col(4))).toBe(10);
+  await expect(tn.locator("tbody tr").first().locator("td").nth(4)).toHaveText(/^\d+-\d+$/);
+  await noHorizontalScroll(page);
+  await tn.locator("tbody tr").first().locator(".plink").click();
+  await expect(page.locator(".pcard")).toContainText(/Tenis: \d maç, \d galibiyet · setler \d+-\d+ · oyunlar \d+-\d+/);
   expect(errors).toEqual([]);
 });
 

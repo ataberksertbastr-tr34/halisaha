@@ -250,6 +250,8 @@ export const en: Record<MsgKey, string> = {
   organizer: "Organiser",
   going: "going",
   totalCost: "Total cost", extraNoteHint: "e.g. 500 paintballs", eventShareRow: "{d} {e} share", mExtras: "Extra costs (to venue)", extraAdded: "Extra cost added", extraDeleted: "Extra cost deleted",
+  tnTable: "Tennis table", colSets: "Sets", tnTableHint: "P: matches played, W/L: won/lost, Sets and Games: won-lost. Ranked by wins, then set and game difference (Rule 22.3).",
+  tnLine: "Tennis: {m} matches, {w} won · sets {sw}-{sl} · games {gw}-{gl}",
   eventsLine: "Events: {n} attended · won {w} of {g} games",
   colKinds: "Kinds",
   colViolation: "Offence", colSanction: "Sanction", colRule: "Rule", appendixShort: "Annex", partN: "PART {n}",

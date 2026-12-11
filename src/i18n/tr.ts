@@ -248,6 +248,8 @@ export const tr = {
   organizer: "Organizatör",
   going: "kişi katılıyor",
   totalCost: "Toplam ücret", extraNoteHint: "ör. 500 boya topu", eventShareRow: "{d} {e} payı", mExtras: "Ek harcamalar (tesise)", extraAdded: "Ek harcama eklendi", extraDeleted: "Ek harcama silindi",
+  tnTable: "Tenis tablosu", colSets: "Set", tnTableHint: "O: oynadığı maç, G/M: galibiyet/mağlubiyet, Set ve Oyun: aldığı-verdiği. Sıra galibiyete, sonra set ve oyun averajına göre (Kural 22.3).",
+  tnLine: "Tenis: {m} maç, {w} galibiyet · setler {sw}-{sl} · oyunlar {gw}-{gl}",
   eventsLine: "Etkinlikler: {n} katılım · {w}/{g} oyun kazandı",
   colKinds: "Türler",
   colViolation: "İhlal", colSanction: "Yaptırım", colRule: "Kural", appendixShort: "Ek", partN: "KISIM {n}",
