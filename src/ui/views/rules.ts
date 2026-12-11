@@ -83,7 +83,8 @@ export function viewRules(): string {
   if (!q) {
     h += '<section class="section cover"><div class="rulecover"><img src="brand/crest.webp" width="321" height="360" alt="' + esc(t("crestAlt")) + '" decoding="async"><div class="minw0"><div class="kicker">PREDATORS</div><h2 class="cover-t">' + esc(b.title) + "</h2>" +
       (b.subtitle ? '<p class="small muted m0">' + esc(b.subtitle) + "</p>" : "") + "</div></div>" + (b.intro ? '<p class="cover-intro">' + esc(b.intro) + "</p>" : "") +
-      '<button type="button" class="btn gold block mt" data-a="shareBook">' + IC.share + esc(t("shareBook")) + '</button><p class="small muted mt-s m0">' + esc(t("shareBookHint")) + "</p></section>";
+      '<button type="button" class="btn gold block mt" data-a="shareBook">' + IC.share + esc(t("shareBook")) + "</button>" +
+      '<button type="button" class="btn ghost block mt-s" data-a="shareBookText">' + esc(t("shareBookText")) + '</button><p class="small muted mt-s m0">' + esc(t("shareBookHint")) + "</p></section>";
   }
   const chips = ['<a class="fchip gold" href="#/rules/sA" aria-label="' + esc(b.goldenTitle) + '">★</a>', ...b.sections.map((s) => '<a class="fchip" href="#/rules/s' + s.num + '" aria-label="' + esc(s.num + ". " + s.title) + '">' + s.num + "</a>"), '<a class="fchip" href="#/rules/ek">' + esc(t("appendixShort")) + "</a>"];
   h += '<div class="finder rfinder"><div class="search">' + IC.search + '<input type="search" id="q-rules" placeholder="' + esc(t("rulesSearch")) + '" value="' + esc(q) + '" autocomplete="off" enterkeyhint="search" aria-label="' + esc(t("rulesSearch")) + '">' +

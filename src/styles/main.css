@@ -832,6 +832,7 @@ section[id^="rule-s"], section[id^="rule-p"] { scroll-margin-top: 12px; }
 .rulecover .kicker { color: var(--gold); }
 .cover-t { font-size: 27px; margin: 2px 0 4px; color: var(--cream); }
 .cover-intro { margin: 12px 0 0; font-size: 14px; color: rgba(238, 234, 217, .86); line-height: 1.55; }
+.section.cover .btn.ghost { color: var(--cream); border-color: rgba(201, 160, 75, .45); }
 .goldsec { border-color: var(--hair); background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 9%, var(--surface)), var(--surface) 140px); }
 .snum { display: inline-grid; place-items: center; min-width: 32px; height: 32px; padding: 0 6px; border-radius: 10px; background: var(--onyx); color: var(--gold); font-size: 18px; margin-right: 10px; vertical-align: 2px; }
 .rflag { display: flex; align-items: center; gap: 4px; }

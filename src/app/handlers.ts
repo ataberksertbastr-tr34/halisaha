@@ -40,6 +40,7 @@ import { openCalendarSheet } from "../ui/views/calendar";
 import { orgReminders, remindersICS } from "../domain/reminders";
 import { appUrl, openRemindersSheet } from "../ui/views/reminders";
 import { ruleBook } from "../ui/views/rules";
+import { shareBookPdf } from "../ui/rulebookPdf";
 import { bookShareText, sectionShareText, stripMd } from "../domain/rules";
 import { isIOS } from "../pwa/register";
 import { getField } from "../domain/fields";
@@ -292,8 +293,9 @@ registerActions({
     const txt = sectionShareText(ruleBook(), ds.v || "");
     if (txt) shareText(txt);
   },
-  // Bütün kural kitabı: Predators tanıtımı, altın kurallar, bölümler, yaptırımlar
-  shareBook: () => shareText(bookShareText(ruleBook())),
+  // Kural kitabı PDF olarak (public/kurallar.pdf); metin hâli: tanıtım, altın kurallar, bölümler, yaptırımlar
+  shareBook: () => shareBookPdf(),
+  shareBookText: () => shareText(bookShareText(ruleBook())),
   shareGolden: () => {
     const b = ruleBook();
     shareText("⭐ " + b.goldenTitle + "\n\n" + b.goldenGroups.map((g) => (g.title ? g.title + "\n" : "") + g.items.map((x) => x.id.slice(1) + ". " + stripMd(x.text)).join("\n")).join("\n\n"));

@@ -1,8 +1,11 @@
 /**
- * Kural kitabının Word hâli: KURALLAR.md ile madde madde aynı olmalı.
- * KURALLAR.md değişip Word dosyası güncellenmezse bu test düşer.
+ * Kural kitabının Word ve PDF hâli (Kurallar → "Kural kitabını paylaş (PDF)"):
+ * Word dosyası KURALLAR.md ile madde madde aynı olmalı, PDF de o Word dosyasından
+ * üretilmiş olmalı (scripts/kurallar-pdf.sh). KURALLAR.md değişip Word/PDF
+ * güncellenmezse bu test düşer.
  */
 import { describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
 import { parseRules, stripMd } from "../src/domain/rules";
@@ -10,6 +13,7 @@ import { parseRules, stripMd } from "../src/domain/rules";
 const root = new URL("../", import.meta.url);
 const read = (p: string) => readFileSync(new URL(p, root));
 const DOCX = "kurallar/Hali_Saha_ve_Etkinlik_Kurallari.docx";
+const PDF = "public/kurallar.pdf";
 const book = parseRules(read("KURALLAR.md").toString("utf8"));
 
 /** ZIP içinden tek dosya (bağımlılıksız: merkezi dizin + deflate). */
@@ -83,3 +87,12 @@ describe("kural kitabı Word dosyası KURALLAR.md ile aynı", () => {
   });
 });
 
+describe("paylaşılan PDF güncel Word dosyasından üretilmiş", () => {
+  it("kurallar/pdf.sha256 Word ve PDF ile eşleşir (scripts/kurallar-pdf.sh)", () => {
+    const sums = Object.fromEntries(read("kurallar/pdf.sha256").toString("utf8").trim().split("\n").map((l) => l.split(/\s+/).reverse()));
+    const sha = (p: string) => createHash("sha256").update(read(p)).digest("hex");
+    expect(sums[DOCX]).toBe(sha(DOCX));
+    expect(sums[PDF]).toBe(sha(PDF));
+    expect(read(PDF).subarray(0, 5).toString()).toBe("%PDF-");
+  });
+});
