@@ -266,13 +266,14 @@ test("takımlar: sahada sürükle-bırak takas, kilit ve eşleşme kuralı", asy
   await ctx.close();
 });
 
-test("kurallar: arama, derin bağlantı; bölüm ve bütün kitap tek dokunuşla paylaşılır", async ({ browser }) => {
+test("kurallar: arama, derin bağlantı; bölüm, PDF kitap ve metin tek dokunuşla paylaşılır", async ({ browser }) => {
   const ctx = await browser.newContext();
   await ctx.addInitScript(() => {
     (window as unknown as { __shared: unknown[] }).__shared = [];
     navigator.share = async (d?: ShareData) => {
       (window as unknown as { __shared: unknown[] }).__shared.push(d);
     };
+    navigator.canShare = () => true;
   });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
@@ -289,13 +290,22 @@ test("kurallar: arama, derin bağlantı; bölüm ve bütün kitap tek dokunuşla
   expect(sec).toMatch(/^📖 \*Bölüm 2 – /);
   expect(sec).toContain("*2.1 ");
   expect(sec).toContain("*2.4 Borçlu oyuncu:*");
-  // Bütün kural kitabı: Predators tanıtımı, altın kurallar, bütün bölümler ve yaptırımlar
+  // Bütün kural kitabı PDF dosyası olarak (public/kurallar.pdf)
   await page.locator("[data-a=shareBook]").click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __shared: ShareData[] }).__shared.at(-1)?.files?.length || 0)).toBe(1);
+  const pdf = await page.evaluate(async () => {
+    const f = (window as unknown as { __shared: ShareData[] }).__shared.at(-1)!.files![0];
+    return { name: f.name, type: f.type, size: f.size, head: await f.slice(0, 5).text() };
+  });
+  expect(pdf).toMatchObject({ name: "Hali_Saha_ve_Etkinlik_Kurallari.pdf", type: "application/pdf", head: "%PDF-" });
+  expect(pdf.size).toBeGreaterThan(100_000);
+  // Metin hâli: Predators tanıtımı, altın kurallar, bütün bölümler ve yaptırımlar
+  await page.locator("[data-a=shareBookText]").click();
   const all = await lastText();
   expect(all).toMatch(/^📘 \*HALI SAHA VE ETKİNLİK KURALLARI\*/);
   expect(all).toContain("Predators; halı saha maçları ile paintball, airsoft");
   expect(all).toContain("⭐ *ALTIN KURALLAR*");
-  expect(all).toContain("📖 *21. ");
+  expect(all).toContain("📖 *22. ");
   expect(all).toContain("*YAPTIRIMLAR ÖZET TABLOSU*");
   await noHorizontalScroll(page);
   await page.locator("#q-rules").fill("krampon");
@@ -303,6 +313,21 @@ test("kurallar: arama, derin bağlantı; bölüm ve bütün kitap tek dokunuşla
   await expect(page.locator("#q-rules")).toHaveValue("krampon");
   expect(errors).toEqual([]);
   await ctx.close();
+});
+
+test("kural kitabı PDF: dosya paylaşılamayan tarayıcıda indirilir", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "canShare", { value: undefined, configurable: true });
+  });
+  await page.goto("/#/rules");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.locator("[data-a=shareBook]").click()]);
+  expect(dl.suggestedFilename()).toBe("Hali_Saha_ve_Etkinlik_Kurallari.pdf");
+  const head = readFileSync((await dl.path())!).subarray(0, 5).toString();
+  expect(head).toBe("%PDF-");
+  await expect(page.locator("#toast")).toContainText("PDF olarak indirildi");
+  await noHorizontalScroll(page);
+  expect(errors).toEqual([]);
 });
 
 test("WhatsApp listesi yapıştırılınca katılım tek seferde işaretlenir; önce önizlenir, geri alınabilir", async ({ page }) => {

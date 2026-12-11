@@ -441,9 +441,12 @@ Eşitleme açıksa veriler bulutta da durur; yine de arada bir yedek almak iyidi
 - **Kurallar:** KURALLAR.md uygulamada kapak, kısımlar, altın kurallar,
   "Sıfır tolerans / Güvenlik" vurguları ve yaptırımlar tablosuyla; aranabilir,
   maddeler arası bağlantılı. Her bölüm yanındaki **Paylaş** ile bütün maddeleriyle
-  (ör. 17, 17.1, 17.2 …) tek mesajda gider; kapaktaki **Kural kitabını paylaş**
-  Predators tanıtımı, altın kurallar, bütün bölümler ve yaptırımlarla tüm kitabı
-  gönderir.
+  (ör. 17, 17.1, 17.2 …) tek mesajda gider. Kapaktaki **Kural kitabını paylaş (PDF)**
+  kitabın güncel PDF'ini (arma, İçindekiler, bütün bölümler, yaptırımlar tablosu)
+  dosya olarak WhatsApp'a gönderir; dosya paylaşamayan tarayıcıda PDF indirilir. PDF uygulamayla birlikte önbelleğe alınır, internetsiz de gider.
+  Doğrudan bağlantısı: <https://ataberksertbastr-tr34.github.io/halisaha/kurallar.pdf>.
+  **Metin olarak paylaş** Predators tanıtımı, altın kurallar, bütün bölümler ve
+  yaptırımlarla tüm kitabı tek mesajda gönderir.
 - **Geri al:** silme, iptal, takım değişikliği gibi her işlemden sonra.
 - Türkçe / İngilizce, açık (fildişi) / koyu (gece) tema; Predators renkleri
   (gece siyahı, altın, bordo, krem). Etkinlik sekmesinde armalı "maç günü"
@@ -521,8 +524,17 @@ yalnızca sahibi yazar ve siler, alanlar ve boyut sınırlıdır
 sonuç, ödeme) kaç dokunuş sürdüğünü ölçer ve bütçeyi aşarsa düşer.
 `TAPS_MEASURE=1` ile yalnızca ölçüp yazar.
 
-**Kuralları güncellemek:** `KURALLAR.md` dosyasını düzenleyip `main`'e gönder;
-uygulamanın Kurallar sayfası bir sonraki yayında güncellenir.
+**Kuralları güncellemek:** üç dosya birlikte değişir:
+1. `KURALLAR.md`: uygulamanın Kurallar sayfası buradan okunur.
+2. `kurallar/Hali_Saha_ve_Etkinlik_Kurallari.docx`: paylaşılan PDF'in Word kaynağı
+   (arma, kapak, İçindekiler bağlantıları); aynı değişiklik buna da işlenir.
+3. `scripts/kurallar-pdf.sh` (LibreOffice gerekir) Word dosyasından
+   `public/kurallar.pdf`'i üretir ve iki dosyanın özetini `kurallar/pdf.sha256`'ya yazar.
+
+`tests/rulebook.test.ts` Word dosyasındaki her maddeyi, bölüm başlığını,
+İçindekiler satırını, altın kuralı ve yaptırımı KURALLAR.md ile karşılaştırır ve
+PDF'in güncel Word dosyasından üretildiğini denetler; biri unutulursa CI düşer.
+Uygulama bir sonraki yayında güncellenir.
 
 **Yayın:** `main`'e her merge'de `.github/workflows/ci.yml` testleri çalıştırır
 ve geçerse GitHub Pages'e yayınlar. İlk seferde depo ayarlarında

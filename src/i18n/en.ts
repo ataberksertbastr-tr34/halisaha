@@ -161,7 +161,8 @@ export const en: Record<MsgKey, string> = {
   cardMatches: "Matches", cardWdl: "W / D / L", cardGoals: "Goals", cardRate: "Attendance", cardMvp: "Player of the match", cardRel: "Reliability", cardPerf: "Performance", cardBalance: "Balance",
   recentMatches: "Recent matches", payHistory: "Payment history", resultW: "W", resultD: "D", resultL: "L", editPlayer: "Edit player", notFound: "Not found.",
   moreStats: "Season table, attendance, top scorers", moreRules: "Group rules, searchable; share a section or the whole book", moreSettings: "Fields, fee, templates, backup",
-  rulesSearch: "Search the rules (e.g. late cancel, 2.3)…", goldenRule: "Golden rule", shareRule: "Share: {n}", shareGolden: "Share the 10 golden rules", shareBook: "Share the rule book", shareBookHint: "The Predators intro, golden rules, every section and the sanctions go in one message. To send a single section, tap Share next to it.", sectionN: "Section {n}",
+  rulesSearch: "Search the rules (e.g. late cancel, 2.3)…", goldenRule: "Golden rule", shareRule: "Share: {n}", shareGolden: "Share the 10 golden rules", shareBook: "Share the rule book (PDF)", shareBookText: "Share as text", shareBookHint: "The latest rule book goes as a PDF file (in Turkish); as text, the Predators intro, golden rules, every section and the sanctions go in one message. To send a single section, tap Share next to it.",
+  bookPdfTitle: "Football and Event Rules", bookPdfSaved: "Rule book saved as PDF", bookPdfError: "Couldn't open the PDF; connect to the internet and try again, or share as text.", sectionN: "Section {n}",
   rulesTr: "The group rules are written in Turkish.", noRuleMatch: "No rule matches this search.", ruleN: "Rule {n}", jumpTo: "Go to section",
   // ── Predators: events, discipline, announcements ──
   newEvent: "New event", newEventTitle: "What are we organising?",

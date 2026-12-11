@@ -151,7 +151,7 @@ Bu kurallar gruptaki herkes, getirilen misafirler ve grubun düzenlediği tüm e
 
 ### 11. Gelenekler
 
-**11.1 Tatlı iddiası:** Maç öncesi anlaşılırsa kaybeden takım tatlıyı (baklava vb.) alır. İddia maç sonunda eksiksiz yerine getirilir.
+**11.1 Tatlı iddiası:** Maç öncesi anlaşılırsa kaybeden takım tatlıyı (baklava vb.) alır. İddia maç sonunda eksiksiz yerine getirilir. Bu illa tatlı olmak zorunda değil. Çorba, köfte-sucuk ekmek vb. şeyler de olabilir.
 
 ### 12. Organizatörün Yetkisi
 

@@ -28,6 +28,7 @@ import { viewMore } from "./views/more";
 import { viewStats } from "./views/stats";
 import { viewPlayer } from "./views/player";
 import { viewRules } from "./views/rules";
+import { preloadBookPdf } from "./rulebookPdf";
 import { syncChip } from "./views/sync";
 
 const VIEWS: Partial<Record<RouteName, () => string>> = {
@@ -72,6 +73,7 @@ export function renderApp(): void {
   view.innerHTML = (VIEWS[r.name] || viewMatch)();
   document.body.dataset.route = r.name;
   (Object.keys(ui.f) as FilterKey[]).forEach(applyFilter);
+  if (r.name === "rules") void preloadBookPdf();
   if (r.name === "rules" && r.arg) document.getElementById("rule-" + r.arg)?.scrollIntoView({ block: /^(s|p|ek)/.test(r.arg) ? "start" : "center" });
   if (ui.refocus) {
     const el = document.getElementById(ui.refocus);
