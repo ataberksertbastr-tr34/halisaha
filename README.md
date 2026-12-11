@@ -148,8 +148,8 @@ Eşitlemeye giriş yapmış olmak gerekir; sayfa senin Firebase projende durur.
 
 - Sayfada yalnızca yaklaşan (14 gün içindeki) ilk üç etkinliğin tarihi, saati,
   mekânı, kadrosu (misafirler etiketli), yedek sırası, Belki sayısı, kadronun
-  kesinleşme anı, kişi başı ücret ve **paylaştığın** takımlar görünür. Telefon, IBAN, seviye,
-  borç ve disiplin kaydı görünmez.
+  kesinleşme anı, kişi başı ücret, **paylaştığın** takımlar ve **paylaştığın** tenis kort
+  sırası görünür. Telefon, IBAN, seviye, borç ve disiplin kaydı görünmez.
 - **Kişi başı ücret** (Kural 2.1–2.3, 15.4): kadro kesinleşene kadar davet
   mesajındaki gibi "~" ile tahmin (örneğin "Kişi başı ~260 ₺"), kesinleşme anından
   sonra ödenecek pay yazar. Sabit kişi başı ücret açıksa hep o tutar yazar.
@@ -159,6 +159,11 @@ Eşitlemeye giriş yapmış olmak gerekir; sayfa senin Firebase projende durur.
   kartında "Kadrodasın (7.)", "Yedekte 2. sıradasın" ya da "Kadroda da yedekte de
   adın yok" yazar, kendi adı vurgulanır. Seçim yalnızca oyuncunun kendi
   telefonunda saklanır; sana ya da buluta gitmez. Misafirler listede yer almaz.
+- **Tenis kort sırası (Kural 22.2):** sırayı (metin ya da görsel) paylaşınca
+  sayfada turların saati, kortlar, eşleşmeler, bekleyenler ve biten maçların
+  skoru görünür. Adını seçen oyuncu "Kortta: 1., 2., 4. tur · Bekliyorsun: 3. tur"
+  satırını görür, kendi maçı vurgulanır. Sırayı yeniden çıkarırsan yeniden
+  paylaşana kadar sayfada eski sıra görünmez.
 - Uygulamanın kendiliğinden açtığı ama senin hiç el sürmediğin maçlar (davet
   gönderilmemiş, kimse yazılmamış) sayfada görünmez; oyuncular o gün maç var sanmaz.
   Maç günlerin her hafta değişiyorsa Ayarlar → **Önümüzdeki 4 maçı otomatik oluştur**'u
@@ -271,6 +276,11 @@ Eşitleme açıksa veriler bulutta da durur; yine de arada bir yedek almak iyidi
 - **Takım görseli (Kural 3.3):** Takımlar sekmesinde **Takım görseli**: iki takım
   yelek renginde başlıklarla, numaralı oyuncular, kaleci ve misafir etiketleri.
   Seviye yazmaz. Paylaşınca iş listesinde takımlar duyurulmuş sayılır.
+- **Kort sırası görseli (Kural 22.2):** tenis kort sırasında **Kort sırası görseli**:
+  her tur saatiyle, kortlar, eşleşmeler (soyadsız), bekleyenler; biten maçlarda
+  skor ve kazanan altınla. Kişi başı kort süresi ve bekleyen varsa "tek kısa set"
+  notu altta. Tur çoksa satırlar sığacak kadar küçülür, sığmayanlar "+N tur daha"
+  olarak yazılır.
 - **Oyuncu sayfası:** yukarıdaki [Oyuncu sayfası](#oyuncu-sayfası) bölümü.
 
 **Her şey**
@@ -316,6 +326,12 @@ Eşitleme açıksa veriler bulutta da durur; yine de arada bir yedek almak iyidi
   kısa set (4 oyun, 4-4'te tie-break), yoksa anlaşılan format. Kort maçına
   dokununca skor tabelası açılır; sıra WhatsApp'a sonuçlarıyla paylaşılır.
   Kontenjanı aşan yedekler uyarıyla gösterilir.
+- **Tenis mesajları (Kural 22.1–22.3):** davet ve kadro mesajında
+  "🕒 Kort: 2 kort, 20:00–22:00" satırı (bitiş anlaşılan kort süresinden);
+  takvim kaydı da o süre kadar. Çiftler kurası tek dokunuşla paylaşılır
+  ("• Takım 1: Ali & Can"). Sonuç mesajında oynanan maçlar set skoru ve
+  kazananla, turnuvada şampiyon, birden çok maç oynandıysa günün sıralaması
+  (galibiyet, oyun averajı).
 - **Puan cetveli (Kural 21.1–21.2):** kıraathanede her masa için el el puan;
   usul masada seçilir (101'de düşük, batak/king/pişti/puanlı okeyde yüksek
   toplam kazanır, okey 20'den başlar) ve el yazıldıktan sonra değişmez. Toplam
@@ -419,7 +435,9 @@ Eşitleme açıksa veriler bulutta da durur; yine de arada bir yedek almak iyidi
   Kural 1.5) güncel liste tek dokunuşla gruba gider. Paylaşılan liste geri
   yapıştırılınca aynen okunur.
 - **İstatistik:** oyuncu kartı (disiplin sicili dahil), sezon tablosu, en çok
-  maça gelenler, gol krallığı, güvenilirlik puanı, etkinlik tablosu.
+  maça gelenler, gol krallığı, güvenilirlik puanı, etkinlik tablosu, tenis tablosu
+  (maç, galibiyet, mağlubiyet, aldığı-verdiği set ve oyun; Kural 22.3). Oyuncu
+  kartında tenis satırı.
 - **Kurallar:** KURALLAR.md uygulamada kapak, kısımlar, altın kurallar,
   "Sıfır tolerans / Güvenlik" vurguları ve yaptırımlar tablosuyla; aranabilir,
   maddeler arası bağlantılı. Her bölüm yanındaki **Paylaş** ile bütün maddeleriyle
@@ -465,7 +483,7 @@ npx firebase-tools emulators:exec --only auth,firestore --project demo-halisaha 
 
 | Yol | İçerik |
 |---|---|
-| `src/domain/` | Saf iş mantığı: kadro, pay/borç, hesap defteri, takım kurma, Elo, planlama, takvim, şablonlar, kurallar, şema ve migration; etkinlik türleri (`kinds.ts`), skor motoru (`scoring.ts`), kura ve sıra (`draw.ts`), turnuva tablosu (`bracket.ts`), puan cetveli (`sheet.ts`), araçlar (`cars.ts`), disiplin (`discipline.ts`), takım görünümü (`teamstyle.ts`), katılım günlüğü (`attlog.ts`), iş listesi (`todo.ts`), organizatör hatırlatmaları (`reminders.ts`), banka bildirimi (`bank.ts`), oyuncu sayfası verisi (`pubpage.ts`), görsel içerikleri (`squadcard.ts`, `matchcards.ts`; çizimler `src/ui/squadImage.ts`, `teamImage.ts`, `posterImage.ts`, ortak araçlar `imgkit.ts`) |
+| `src/domain/` | Saf iş mantığı: kadro, pay/borç, hesap defteri, takım kurma, Elo, planlama, takvim, şablonlar, kurallar, şema ve migration; etkinlik türleri (`kinds.ts`), skor motoru (`scoring.ts`), kura ve sıra (`draw.ts`), turnuva tablosu (`bracket.ts`), tenis kort sırası (`courtplan.ts`), puan cetveli (`sheet.ts`), araçlar (`cars.ts`), disiplin (`discipline.ts`), takım görünümü (`teamstyle.ts`), katılım günlüğü (`attlog.ts`), iş listesi (`todo.ts`), organizatör hatırlatmaları (`reminders.ts`), banka bildirimi (`bank.ts`), oyuncu sayfası verisi (`pubpage.ts`), görsel içerikleri (`squadcard.ts`, `matchcards.ts`; çizimler `src/ui/squadImage.ts`, `teamImage.ts`, `posterImage.ts`, `planImage.ts`, ortak araçlar `imgkit.ts`) |
 | `src/data/` | IndexedDB, otomatik yerel sürümler, yedek dosyası |
 | `src/sync/` | Cihazlar arası eşitleme: üç yönlü birleştirme (`merge.ts`), eşitleme motoru (`engine.ts`), Firestore REST (`firestore.ts`), bulut belgesi (`envelope.ts`), Firebase girişi (`auth.ts`), yapılandırma (`config.ts`) |
 | `src/ui/` | Görünümler, alt sayfalar, saha çizimi ve sürükle-bırak |

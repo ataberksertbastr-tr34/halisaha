@@ -58,9 +58,9 @@ export const DEFAULT_TEMPLATES: Record<Lang, Record<TemplateKey, string>> = {
 export const EVENT_TEMPLATES: Record<Lang, Record<TemplateKey, string>> = {
   tr: {
     invite:
-      "{ikon} {baslik} · {gun} {tarih} – {saat}\n📍 {saha}\n🗺️ {harita}\n👥 {kisi}\n💰 Kişi başı ~{pay}\n📝 {not}\n\n{liste}\n\n⏳ Yedek: {yedek}\n🤔 Belki: {belki}\n\nGelecek olan ismini listeye yazsın.\n{kesinlesme}",
+      "{ikon} {baslik} · {gun} {tarih} – {saat}\n📍 {saha}\n🗺️ {harita}\n🕒 {kort}\n👥 {kisi}\n💰 Kişi başı ~{pay}\n📝 {not}\n\n{liste}\n\n⏳ Yedek: {yedek}\n🤔 Belki: {belki}\n\nGelecek olan ismini listeye yazsın.\n{kesinlesme}",
     squad:
-      "✅ Katılım kesinleşti – {baslik} · {gun} {tarih} {saat}\n📍 {saha}\n🗺️ {harita}\n\n{kadro}\n\n⏳ Yedek: {yedek}\n\nBundan sonra çekilen, yerine kimse bulunamazsa payını öder (Kural 15.3). İyi eğlenceler!",
+      "✅ Katılım kesinleşti – {baslik} · {gun} {tarih} {saat}\n📍 {saha}\n🗺️ {harita}\n🕒 {kort}\n\n{kadro}\n\n⏳ Yedek: {yedek}\n\nBundan sonra çekilen, yerine kimse bulunamazsa payını öder (Kural 15.3). İyi eğlenceler!",
     teams: "{ikon} {baslik} · {gun} {tarih} – {saat}\n📍 {saha}\n\n{renka} {takima}\n{sarilar}\n\n{renkb} {takimb}\n{turuncular}\n\n{kapanis}",
     brief: "{ikon} {baslik} · {gun} {tarih} – {saat}\n📍 {saha}\n🗺️ {harita}\n\n📋 Kurallar\n{kurallar}\n\n🤝 Ön anlaşmalar\n{anlasmalar}\n\n📝 {not}\n\n{kesinlesme}",
     pay: "💸 {ucret} – {gun} {tarih}\nKişi başı: {pay}\n\n{iban}\n\nÖdemeyenler:\n{odemeyenler}\n\n{kapanis}",
@@ -74,9 +74,9 @@ export const EVENT_TEMPLATES: Record<Lang, Record<TemplateKey, string>> = {
   },
   en: {
     invite:
-      "{ikon} {baslik} · {gun} {tarih} – {saat}\n📍 {saha}\n🗺️ {harita}\n👥 {kisi}\n💰 Per person ~{pay}\n📝 {not}\n\n{liste}\n\n⏳ Waitlist: {yedek}\n🤔 Maybe: {belki}\n\nIf you're coming, add your name to the list.\n{kesinlesme}",
+      "{ikon} {baslik} · {gun} {tarih} – {saat}\n📍 {saha}\n🗺️ {harita}\n🕒 {kort}\n👥 {kisi}\n💰 Per person ~{pay}\n📝 {not}\n\n{liste}\n\n⏳ Waitlist: {yedek}\n🤔 Maybe: {belki}\n\nIf you're coming, add your name to the list.\n{kesinlesme}",
     squad:
-      "✅ Sign-ups locked – {baslik} · {gun} {tarih} {saat}\n📍 {saha}\n🗺️ {harita}\n\n{kadro}\n\n⏳ Waitlist: {yedek}\n\nFrom now on, anyone who drops out pays their share unless someone replaces them (Rule 15.3). Have fun!",
+      "✅ Sign-ups locked – {baslik} · {gun} {tarih} {saat}\n📍 {saha}\n🗺️ {harita}\n🕒 {kort}\n\n{kadro}\n\n⏳ Waitlist: {yedek}\n\nFrom now on, anyone who drops out pays their share unless someone replaces them (Rule 15.3). Have fun!",
     teams: "{ikon} {baslik} · {gun} {tarih} – {saat}\n📍 {saha}\n\n{renka} {takima}\n{sarilar}\n\n{renkb} {takimb}\n{turuncular}\n\n{kapanis}",
     brief: "{ikon} {baslik} · {gun} {tarih} – {saat}\n📍 {saha}\n🗺️ {harita}\n\n📋 Rules\n{kurallar}\n\n🤝 Agreed in advance\n{anlasmalar}\n\n📝 {not}\n\n{kesinlesme}",
     pay: "💸 {ucret} – {gun} {tarih}\nPer person: {pay}\n\n{iban}\n\nNot paid yet:\n{odemeyenler}\n\n{kapanis}",

@@ -13,7 +13,7 @@ import { dayName } from "../../domain/messages";
 import { kindIcon, posBadge, subHeader } from "../components";
 import { eventTitle, isFootball } from "../../domain/kinds";
 import { teamName } from "../../domain/teamstyle";
-import { eventTable } from "../../domain/stats";
+import { eventTable, tennisTable } from "../../domain/stats";
 import { playerDiscipline } from "./discipline";
 import { IC } from "../icons";
 
@@ -49,6 +49,8 @@ export function viewPlayer(): string {
   h += payLine(id, "small muted m0 mt-s");
   const ev = eventTable(S).find((x) => x.id === id);
   if (ev) h += '<p class="small muted m0 mt-s">' + esc(t("eventsLine", { n: ev.events, w: ev.wins, g: ev.games })) + "</p>";
+  const tn = tennisTable(S).find((x) => x.id === id);
+  if (tn) h += '<p class="small muted m0 mt-s">' + esc(t("tnLine", { m: tn.m, w: tn.w, sw: tn.sw, sl: tn.sl, gw: tn.gw, gl: tn.gl })) + "</p>";
   h += "</section>";
   h += playerDiscipline(id);
   if (card.recent.length) {

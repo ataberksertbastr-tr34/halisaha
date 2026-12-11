@@ -12,7 +12,7 @@ import { KINDS } from "../domain/types";
 import { active, currentMatch, getMatch, getP } from "../domain/lineup";
 import { makeEvent } from "../domain/schedule";
 import { applyFixed, blockedFor } from "../domain/roster";
-import { agreeValue, isFootball, L, tennisSingles } from "../domain/kinds";
+import { agreeValue, isFootball, kindOf, L, tennisSingles } from "../domain/kinds";
 import { newCar, seatsLeft } from "../domain/cars";
 import { addPoint, newGame, other, presetFor, replay, resultGame, scoreLine as scoreLineOf, setTennisSets, undoPoint, winnerOf, type Side } from "../domain/scoring";
 import { drawTables, drawTeams, partners, pickSides, queueResult, startQueue, syncQueue, tableGame } from "../domain/draw";
@@ -29,6 +29,7 @@ import { annSet, annToggle, ruleChangeText } from "../ui/views/announce";
 import { markRulesSeen, ruleNews, ruleNewsMessage } from "../ui/views/ruleNews";
 import { closeModal } from "../ui/modal";
 import { shareText } from "../ui/share";
+import { sentIf } from "./handlers";
 import { copyText } from "../ui/clipboard";
 import { toast } from "../ui/toast";
 import { elapsed } from "../ui/clock";
@@ -507,6 +508,18 @@ registerActions({
     }
     shareText(txt.trim() + "\n\n(" + t("ruleN", { n: m.kind === "tennis" ? "22.2" : "20.1" }) + ")");
   },
+  /** Takım kurasının sonucu (ayak tenisi 19.1, masa tenisi çiftleri 20.6, tenis çiftleri 22.2). */
+  drawShare: () => {
+    const m = cur();
+    const d = m && m.draw && m.draw.game === "teams" ? m.draw : null;
+    if (!m || !d) return;
+    const rule = m.kind === "tabletennis" ? "20.6" : m.kind === "tennis" ? "22.2" : "19.1";
+    let txt = kindOf(m).emoji + " " + eventTitle(m) + " · " + dayName(m.date) + " " + ddmm(m.date) + " – " + m.time + "\n🎲 " + t("teamDraw") + "\n\n";
+    d.groups.forEach((g, i) => {
+      txt += (g.length === d.size ? "• " + t("teamN", { n: i + 1 }) : "⏳ " + t("waitlist")) + ": " + g.map((id) => nameOf(m, id)).join(" & ") + "\n";
+    });
+    shareText(txt.trim() + "\n\n(" + t("ruleN", { n: rule }) + ")");
+  },
   /* ---------- tenis kort sırası (Kural 22.1–22.2) ---------- */
   planMake: () => {
     const m = cur();
@@ -557,7 +570,7 @@ registerActions({
       });
       if (r.rest.length) txt += t("planRest", { n: r.rest.map((id) => first(m, id)).join(", ") }) + "\n";
     });
-    shareText(txt.trim() + "\n\n(" + t("ruleN", { n: "22.2" }) + ")");
+    void shareText(txt.trim() + "\n\n(" + t("ruleN", { n: "22.2" }) + ")").then((r) => sentIf(r, m.id, "plan"));
   },
   /* ---------- sakatlık (Kural 8.3, 15.6) ---------- */
   injured: (ds) => {

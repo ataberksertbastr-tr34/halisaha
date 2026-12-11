@@ -379,6 +379,12 @@ export const isCup = (m: Pick<Match, "kind" | "agree">): boolean => (m.kind === 
 /** Tenis kort sırası (Kural 22.2): kort süresi katılımcılara eşit paylaştırılır. */
 export const tennisRotation = (m: Pick<Match, "kind" | "agree">): boolean => m.kind === "tennis" && agreeValue(m, "org") === "rot";
 
+/** Etkinliğin süresi (dk): tenisde anlaşılan kort süresi (Kural 22.1), diğerlerinde türün tipik süresi. */
+export function eventMinutes(m: Pick<Match, "kind" | "agree">): number {
+  const k = kindDef(m.kind);
+  return (m.kind === "tennis" && Number(agreeValue(m, "hours"))) || k.minutes;
+}
+
 /** Hazırlık durumu: tamamlanan / toplam (rezervasyon dahil). */
 export function checkProgress(m: Pick<Match, "kind" | "checks" | "reserved">): { done: number; total: number } {
   const items = kindDef(m.kind).checks;

@@ -172,3 +172,11 @@ export function planGame(m: Pick<Match, "plan" | "games">, r: number, i: number)
   const same = (p: string[], q: string[]) => p.length === q.length && p.every((id) => q.includes(id));
   return m.games.find((g) => g.slot === slotId(r, i) && same(g.a, x.a) && same(g.b, x.b));
 }
+
+/** Kort sırasının imzası: paylaşılan sıra değişti mi (oyuncu sayfası yalnızca paylaşıldığı gibiyse gösterir). */
+export function planSig(p: CourtPlan): number {
+  const str = p.courts + "/" + p.slot + "/" + p.rounds.map((r) => r.m.map((x) => x.a.join(",") + "-" + x.b.join(",")).join(";") + "|" + r.rest.join(",")).join("/");
+  let h = 7;
+  for (let i = 0; i < str.length; i++) h = (Math.imul(h, 31) + str.charCodeAt(i)) | 0;
+  return (h >>> 0) + 1;
+}

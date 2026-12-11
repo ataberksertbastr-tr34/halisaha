@@ -164,3 +164,39 @@ test("oyuncu sayfası: kişi başı ücret kesinleşmeden ~tahmin, kesinleşince
   await expect(cards.nth(0).locator(".pb-list li.me")).toHaveText("Ali Test(ücretsiz, sen)");
   expect(errors).toEqual([]);
 });
+
+test("oyuncu sayfası: tenis kort sırası, kendi turları ve skor (Kural 22.2)", async ({ page }) => {
+  const errors = watchErrors(page);
+  const n = (x: string) => ({ n: x });
+  await serve(page, {
+    v: 1, lang: "tr",
+    events: [{
+      icon: "🎾", title: "Tenis", date: "2026-10-17", time: "19:00", venue: "Deneme Kortları", map: "", cap: 6, lockAt: 0, lockRule: "15.3",
+      playing: ["Ali Test", "Berk Test", "Cem Test", "Deniz Test", "Ege Test"].map(n), wait: [], maybe: 0,
+      plan: {
+        courts: 2, slot: 40,
+        rounds: [
+          { t: "19:00", m: [{ a: [n("Ali Test")], b: [n("Berk Test")], s: "4-2", w: "a" }, { a: [n("Cem Test")], b: [n("Deniz Test")] }], rest: [n("Ege Test")] },
+          { t: "19:40", m: [{ a: [n("Ege Test")], b: [n("Ali Test")] }, { a: [n("Berk Test")], b: [n("Cem Test")] }], rest: [n("Deniz Test")] },
+          { t: "20:20", m: [{ a: [n("Deniz Test")], b: [n("Ege Test")] }, { a: [n("Cem Test")], b: [n("Berk Test")] }], rest: [n("Ali Test")] },
+        ],
+      },
+    }],
+  });
+  await page.goto("/durum.html#" + ID);
+  const card = page.locator(".pb-card");
+  await expect(card.locator("h3", { hasText: "Kort sırası" })).toBeVisible();
+  await expect(card.locator(".pb-plan > li")).toHaveCount(3);
+  await expect(card.locator(".pb-pr").first()).toHaveText("1. tur 19:00");
+  await expect(card.locator(".pb-pm").first()).toContainText("1. kort");
+  await expect(card.locator(".pb-pm").first().locator("b")).toHaveText("Ali Test");
+  await expect(card.locator(".pb-ps")).toHaveText("4-2");
+  await expect(card.locator(".pb-prest").first()).toHaveText("Bekler: Ege Test");
+  await page.locator("#pb-me-sel").selectOption("Ali Test");
+  await expect(card.locator(".pb-me-plan")).toHaveText("Kortta: 1., 2. tur · Bekliyorsun: 3. tur");
+  await expect(card.locator(".pb-pm.me")).toHaveCount(2);
+  await expect(card.locator(".pb-prest.me")).toHaveCount(1);
+  await noHorizontalScroll(page);
+  expect(await deadZones(page, "kort sırası")).toEqual([]);
+  expect(errors).toEqual([]);
+});

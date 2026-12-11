@@ -20,6 +20,23 @@ async function newEvent(page: Page, kind: string): Promise<void> {
   await openResults(page);
 }
 
+/** Paylaşım menüsü yerine paylaşılanı biriktirir; sonuncusu lastShared ile okunur. */
+async function mockShare(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    (window as unknown as { __shared: unknown[] }).__shared = [];
+    navigator.share = async (d?: ShareData) => {
+      (window as unknown as { __shared: unknown[] }).__shared.push(d);
+    };
+  });
+}
+
+async function lastShared(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const a = (window as unknown as { __shared: { text: string }[] }).__shared;
+    return a[a.length - 1]?.text || "";
+  });
+}
+
 async function signUp(page: Page, names: string[]): Promise<void> {
   for (const n of names) {
     await page.locator("#q-att").fill(n);
@@ -100,6 +117,7 @@ test("masa tenisi turnuvası: kura, skor tabelası, tur atlama ve şampiyon (Kur
 });
 
 test("tenis: çiftler kurası, canlı skor, set skoruyla sonuç, maç tie-break'i ve tekler (Kural 22.2–22.7)", async ({ page }) => {
+  await mockShare(page);
   const errors = watchErrors(page);
   await importBackupText(page, V2);
   await page.locator('#tabs [data-v="match"]').click();
@@ -120,6 +138,9 @@ test("tenis: çiftler kurası, canlı skor, set skoruyla sonuç, maç tie-break'
   await expect(page.locator(".section", { hasText: "Takım kurası" })).toContainText("Çiftler");
   await page.locator('[data-a="drawTeams"]').click();
   await expect(page.locator(".dgroup:not(.rest)")).toHaveCount(2);
+  await page.locator('[data-a="drawShare"]').click();
+  const draw = await lastShared(page);
+  expect(draw).toMatch(/^🎾 Tenis · .+\n🎲 Takım kurası\n\n• Takım 1: .+ & .+\n• Takım 2: .+ & .+\n\n\(Kural 22\.2\)$/);
   await page.locator('[data-a="newGamePick"]').click();
   await expect(page.locator("#modal #sheet-title")).toHaveText("Yeni maç");
   await expect(page.locator("#gp-label")).toHaveValue("1. maç");
@@ -208,6 +229,24 @@ test("tenis: çiftler kurası, canlı skor, set skoruyla sonuç, maç tie-break'
   await page.locator('#modal [data-a="closeModal"]').last().click();
   await expect(page.locator(".games li")).toHaveCount(3);
   await noHorizontalScroll(page);
+
+  // Etkinlik bitince tenis tablosu: 2 çiftler + 1 tekler maçı, 4 oyuncu (Kural 22.3)
+  await page.locator('#tabs [data-v="match"]').click();
+  await page.locator('[data-a="finish"]').click();
+  await page.locator('#tabs [data-v="more"]').click();
+  await page.locator('#view [data-a="nav"][data-v="stats"]').click();
+  await page.locator('[data-a="season"][data-v="all"]').click();
+  const tn = page.locator("section", { has: page.locator("#h-tn") });
+  await expect(tn.locator("h2")).toHaveText("Tenis tablosu");
+  await expect(tn.locator("tbody tr")).toHaveCount(4);
+  const col = async (i: number) => (await tn.locator(`tbody tr td:nth-of-type(${i})`).allTextContents()).map(Number).reduce((a, b) => a + b, 0);
+  expect(await col(2)).toBe(10);
+  expect(await col(3)).toBe(5);
+  expect(await col(3) + (await col(4))).toBe(10);
+  await expect(tn.locator("tbody tr").first().locator("td").nth(4)).toHaveText(/^\d+-\d+$/);
+  await noHorizontalScroll(page);
+  await tn.locator("tbody tr").first().locator(".plink").click();
+  await expect(page.locator(".pcard")).toContainText(/Tenis: \d maç, \d galibiyet · setler \d+-\d+ · oyunlar \d+-\d+/);
   expect(errors).toEqual([]);
 });
 
@@ -280,6 +319,29 @@ test("tenis kort sırası: bekleyenlerle eşit kort süresi, kısa set ve payla�
   expect(shared).toContain("4-2 ✓");
   expect(shared).toContain("Bekler:");
   expect(shared).toContain("(Kural 22.2)");
+  // Paylaşılan sıra imzasıyla işaretlenir: oyuncu sayfası yalnızca paylaşıldığı gibiyse gösterir
+  const sent = () =>
+    page.evaluate(
+      () =>
+        new Promise<Record<string, number>>((ok, fail) => {
+          const q = indexedDB.open("halisaha");
+          q.onerror = () => fail(q.error);
+          q.onsuccess = () => {
+            const g = q.result.transaction("kv").objectStore("kv").get("state");
+            g.onsuccess = () => {
+              q.result.close();
+              ok((g.result.matches as { kind: string; sent: Record<string, number> }[]).find((x) => x.kind === "tennis")!.sent);
+            };
+          };
+        }),
+    );
+  await expect.poll(async () => { const x = await sent(); return x.plan > 0 && x.planSig > 0; }).toBe(true);
+  // Kort sırası görseli cihazda çizilir
+  await page.locator('[data-a="imgPlan"]').click();
+  await expect(page.locator("#modal #sheet-title")).toHaveText("Kort sırası görseli");
+  await expect(page.locator("#sq-img")).toBeVisible();
+  expect(await page.locator("#sq-img").evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBe(1080);
+  await page.locator('#modal [data-a="closeModal"]').last().click();
   // Sonuç bölümü kalan maçları sayar
   await page.locator('#tabs [data-v="match"]').click();
   await expect(page.locator(".section", { hasText: "Kort sırasında" })).toContainText("Kort sırasında 4 maç kaldı.");

@@ -1,5 +1,5 @@
 /**
- * Oyuncu durum sayfası (salt okunur): yaklaşan etkinliklerin kadrosu, yedek sırası ve paylaşılmış
+ * Oyuncu durum sayfası (salt okunur): yaklaşan etkinliklerin kadrosu, yedek sırası, paylaşılmış tenis kort sırası ve paylaşılmış
  * takımlar. Organizatör Ayarlar'dan açarsa kendi Firebase projesinde herkesin okuyabildiği tek bir
  * belgeye yazılır; oyuncular tahmin edilemeyen bir bağlantıyla görür. Yalnızca WhatsApp grubunda
  * zaten paylaşılan bilgiler yer alır: telefon, IBAN, seviye, borç, disiplin ve misafiri getiren yazılmaz.
@@ -16,6 +16,8 @@ import { estShare, fixedShareOf, isFree, shareOf } from "./money";
 import { teamColor, teamName } from "./teamstyle";
 import { teamsSig } from "./todo";
 import { pristineAuto } from "./schedule";
+import { planGame, planSig, roundStart } from "./courtplan";
+import { replay, scoreLine } from "./scoring";
 
 /** Sayfada gösterilen etkinlik sayısı ve ne kadar ileriye bakılacağı. */
 export const PUB_EVENTS = 3;
@@ -33,6 +35,21 @@ export interface PubTeam {
   name: string;
   color: string;
   ids: PubName[];
+}
+
+/** Kort sırasındaki maç: taraflar, bitmişse skor ve kazanan (Kural 22.2). */
+export interface PubPlanMatch {
+  a: PubName[];
+  b: PubName[];
+  s?: string;
+  w?: "a" | "b";
+}
+
+/** Paylaşılmış tenis kort sırası: kort sayısı, tur süresi, turların saati, maçları ve bekleyenleri. */
+export interface PubPlan {
+  courts: number;
+  slot: number;
+  rounds: { t: string; m: PubPlanMatch[]; rest: PubName[] }[];
 }
 
 export interface PubEvent {
@@ -53,6 +70,8 @@ export interface PubEvent {
   maybe: number;
   /** Organizatör takımları paylaştıysa (paylaşıldığı gibi) */
   teams?: { a: PubTeam; b: PubTeam };
+  /** Organizatör tenis kort sırasını paylaştıysa (paylaşıldığı gibi; skorlar canlı) */
+  plan?: PubPlan;
   /**
    * Kişi başı ücret (0 ya da yoksa gösterilmez). fee: kesinleşmeden önceki tahmin; feeLocked:
    * kesinleşme anından sonra gösterilecek pay (yayın anındaki ödeyenlere göre). Organizatör bir şey
@@ -97,6 +116,30 @@ function sharedTeams(s: State, m: Match): PubEvent["teams"] {
   return { a: side("a"), b: side("b") };
 }
 
+/** Kort sırası yalnızca organizatör paylaştıysa ve paylaşıldığı gibi duruyorsa yayınlanır. */
+function sharedPlan(s: State, m: Match): PubPlan | undefined {
+  const p = m.plan;
+  if (!p || !p.rounds.length || !m.sent.plan || m.sent.planSig !== planSig(p)) return undefined;
+  return {
+    courts: p.courts,
+    slot: p.slot,
+    rounds: p.rounds.map((r, ri) => ({
+      t: roundStart(m, p, ri),
+      m: r.m.map((x, i) => {
+        const out: PubPlanMatch = { a: names(s, m, x.a, false), b: names(s, m, x.b, false) };
+        const g = planGame(m, ri, i);
+        const st = g ? replay(g) : null;
+        if (g && st && st.done && (st.win === "a" || st.win === "b")) {
+          out.s = scoreLine(g);
+          out.w = st.win;
+        }
+        return out;
+      }),
+      rest: names(s, m, r.rest, false),
+    })),
+  };
+}
+
 function eventOf(s: State, m: Match, now: Date): PubEvent {
   const { playing, wait } = lineup(s, m);
   const f = fieldOf(s, m);
@@ -127,6 +170,8 @@ function eventOf(s: State, m: Match, now: Date): PubEvent {
   }
   const teams = sharedTeams(s, m);
   if (teams) e.teams = teams;
+  const plan = sharedPlan(s, m);
+  if (plan) e.plan = plan;
   return e;
 }
 
@@ -168,4 +213,16 @@ export function meStatus(e: PubEvent, me: string): MeStatus {
   }
   const j = at(e.wait);
   return j >= 0 ? { k: "wait", n: j + 1 } : { k: "out" };
+}
+
+/** Oyuncunun kort sırasında oynadığı ve beklediği turlar (1'den); sırada yoksa null. Misafir kayıtları eşleşmez. */
+export function mePlan(e: PubEvent, me: string): { play: number[]; rest: number[] } | null {
+  if (!e.plan || !me) return null;
+  const has = (l: PubName[]) => l.some((x) => !x.g && x.n === me);
+  const play: number[] = [], rest: number[] = [];
+  e.plan.rounds.forEach((r, i) => {
+    if (r.m.some((x) => has(x.a) || has(x.b))) play.push(i + 1);
+    else if (has(r.rest)) rest.push(i + 1);
+  });
+  return play.length || rest.length ? { play, rest } : null;
 }

@@ -3,7 +3,9 @@
  * etkinliklerle sınırlıdır, takımlar yalnızca paylaşıldıysa görünür. İsimler uydurmadır.
  */
 import { describe, expect, it } from "vitest";
-import { meStatus, newPubId, pubNames, pubSnapshot, validPubId } from "../src/domain/pubpage";
+import { mePlan, meStatus, newPubId, pubNames, pubSnapshot, validPubId } from "../src/domain/pubpage";
+import { planGameCfg, planSig, slotId } from "../src/domain/courtplan";
+import { newGame } from "../src/domain/scoring";
 import { ensureUpcoming } from "../src/domain/schedule";
 import { teamsSig } from "../src/domain/todo";
 import { migrate } from "../src/domain/migrate";
@@ -206,5 +208,58 @@ describe("Ben kimim? (oyuncunun kendi seçimi)", () => {
     const t = pubSnapshot(s, NOW, TODAY).events[0];
     expect(meStatus(t, "Cem Deneme")).toEqual({ k: "in", n: 3, team: t.teams!.a.name });
     expect(meStatus(t, "Deniz Deneme")).toEqual({ k: "in", n: 4, team: t.teams!.b.name });
+  });
+});
+
+describe("tenis kort sırası (Kural 22.2)", () => {
+  /** 5 kişi, 1 kort çiftler; biri misafir. Sıra elle yazılır ki test belirli olsun. */
+  function tennis(): State {
+    const ps = [player("a", "Ali Deneme"), player("b", "Berk Deneme"), player("c", "Cem Deneme"), player("d", "Deniz Deneme")];
+    const m = match("t1", { kind: "tennis", cap: 6, date: "2026-10-15", time: "19:00", agree: { org: "rot" }, guests: [{ id: "g1", name: "Misafir Mert", rating: 3, pos: "", host: "b" }] });
+    allIn(m, ["a", "b", "c", "d", "g1"]);
+    m.plan = {
+      courts: 1, slot: 30, size: 2,
+      rounds: [
+        { m: [{ a: ["a", "b"], b: ["c", "d"] }], rest: ["g1"] },
+        { m: [{ a: ["a", "g1"], b: ["b", "c"] }], rest: ["d"] },
+        { m: [{ a: ["g1", "d"], b: ["b", "c"] }], rest: ["a"] },
+      ],
+    };
+    return state(ps, [m]);
+  }
+
+  it("yalnızca paylaşıldıysa ve paylaşıldığı gibi duruyorsa; turun saati, taraflar, bekleyen ve bitmiş maçın skoru", () => {
+    const s = tennis();
+    const m = s.matches[0];
+    expect(pubSnapshot(s, NOW, TODAY).events[0].plan).toBeUndefined();
+    m.sent.plan = 1;
+    m.sent.planSig = planSig(m.plan!);
+    const g = newGame(m, "tennis", ["a", "b"], ["c", "d"], "1. tur", m.date);
+    g.cfg = planGameCfg(m.plan!, g.cfg);
+    g.slot = slotId(0, 0);
+    g.pts = ["s4-2"] as never;
+    m.games.push(g);
+    const p = pubSnapshot(s, NOW, TODAY).events[0].plan!;
+    expect([p.courts, p.slot, p.rounds.map((r) => r.t)]).toEqual([1, 30, ["19:00", "19:30", "20:00"]]);
+    expect(p.rounds[0]).toEqual({ t: "19:00", m: [{ a: [{ n: "Ali Deneme" }, { n: "Berk Deneme" }], b: [{ n: "Cem Deneme" }, { n: "Deniz Deneme" }], s: "4-2", w: "a" }], rest: [{ n: "Misafir Mert", g: 1 }] });
+    expect(p.rounds[1].m[0].s).toBeUndefined();
+    expect(JSON.stringify(p)).not.toMatch(/rating|host|phone/);
+    // Sıra yeniden çıkarıldı: eski hâli yayınlanmaz, yenisi de paylaşılmadan görünmez
+    m.plan!.rounds.reverse();
+    expect(pubSnapshot(s, NOW, TODAY).events[0].plan).toBeUndefined();
+  });
+
+  it("Ben kimim?: oynadığı ve beklediği turlar; misafir kaydı ve sırada olmayan eşleşmez", () => {
+    const s = tennis();
+    const m = s.matches[0];
+    m.sent.plan = 1;
+    m.sent.planSig = planSig(m.plan!);
+    const e = pubSnapshot(s, NOW, TODAY).events[0];
+    expect(mePlan(e, "Ali Deneme")).toEqual({ play: [1, 2], rest: [3] });
+    expect(mePlan(e, "Berk Deneme")).toEqual({ play: [1, 2, 3], rest: [] });
+    expect(mePlan(e, "Misafir Mert")).toBeNull();
+    expect(mePlan(e, "Kimse Deneme")).toBeNull();
+    expect(mePlan(e, "")).toBeNull();
+    expect(mePlan({ ...e, plan: undefined }, "Ali Deneme")).toBeNull();
   });
 });
