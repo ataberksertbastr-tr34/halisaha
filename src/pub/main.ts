@@ -10,6 +10,7 @@
  * Kişi başı ücret: kesinleşmeden "~" ile tahmin, kesinleşme anından sonra ödenecek pay (Kural 2.1–2.3, 15.4).
  */
 import "./pub.css";
+import { fontsReady } from "../ui/fonts";
 import { activeConfig, EMULATOR, EMULATOR_HOST } from "../sync/config";
 import { firestoreBase, readPub } from "../sync/firestore";
 import { mePlan, meStatus, pubNames, validPubId, type PubEvent, type PubName, type PubPage, type PubPlanMatch } from "../domain/pubpage";
@@ -216,6 +217,9 @@ function render(): void {
 }
 
 let busy = false;
+/** Yazı tipleri sayfa verisiyle birlikte yüklenir; kartlar ikisi de hazır olunca çizilir (yazı atlamasın). */
+const fonts = fontsReady();
+
 async function load(): Promise<void> {
   const id = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
   const cfg = activeConfig();
@@ -230,6 +234,7 @@ async function load(): Promise<void> {
     document.documentElement.lang = lang;
     document.getElementById("pb-sub")!.textContent = tx("sub");
     last = { id, page, at: doc.at, me: getMe(id) };
+    await fonts;
     render();
   } catch {
     message(navigator.onLine === false ? tx("offline") : tx("error"));

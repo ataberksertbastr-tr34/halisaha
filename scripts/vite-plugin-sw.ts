@@ -2,7 +2,8 @@
  * Küçük Vite eklentisi:
  *  1) src/sw.ts'i derler, derlenen tüm dosyaların listesini (precache) ve
  *     içerikten türetilen sürüm numarasını içine yazar → dist/sw.js
- *  2) index.html'e kritik fontlar için <link rel="preload"> ekler.
+ *  2) Sayfalara (index.html, durum.html) bütün yazı tipleri için <link rel="preload"> ekler:
+ *     ilk ekran fontlar hazır olunca çizilir (src/ui/fonts.ts), indirme HTML okunurken başlar.
  * Çalışma zamanı bağımlılığı yoktur.
  */
 import { createHash } from "node:crypto";
@@ -20,8 +21,6 @@ function walk(dir: string): string[] {
   return out;
 }
 
-const PRELOAD_FONTS = [/barlow-latin-400-normal/, /barlow-latin-600-normal/, /barlow-condensed-latin-800-normal/, /barlow-condensed-latin-ext-800-normal/];
-
 export function swPlugin(): Plugin {
   let publicDir = "public";
   return {
@@ -34,7 +33,7 @@ export function swPlugin(): Plugin {
       order: "post",
       handler(_html, ctx) {
         if (!ctx.bundle) return [];
-        const fonts = Object.keys(ctx.bundle).filter((f) => f.endsWith(".woff2") && PRELOAD_FONTS.some((r) => r.test(f)));
+        const fonts = Object.keys(ctx.bundle).filter((f) => f.endsWith(".woff2")).sort();
         return fonts.map((f) => ({
           tag: "link",
           attrs: { rel: "preload", href: "./" + f, as: "font", type: "font/woff2", crossorigin: "" },
