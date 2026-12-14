@@ -12,10 +12,11 @@ const PW = "deneme123";
 const uniq = () => "org" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + "@example.com";
 
 async function device(browser: Browser, kind: "phone" | "pc"): Promise<{ ctx: BrowserContext; page: Page; errors: string[] }> {
+  // Animasyonsuz (e2e/helpers.ts test ile aynı): kapanan pencerenin görüntüsü seçicilere denk gelmesin
   const ctx = await browser.newContext(
     kind === "phone"
-      ? { viewport: { width: 360, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
-      : { viewport: { width: 1280, height: 800 } },
+      ? { viewport: { width: 360, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: "reduce" }
+      : { viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" },
   );
   // Ağı kısıtlı yerel ortamda (NO_GOOGLE_APIS=1) Google betikleri boş yanıtlanır: Ayarlar'da önceden
   // kurulan Google altyapısının engellenen isteği konsola hata düşürmesin (CI'da gerçek betikler yüklenir).

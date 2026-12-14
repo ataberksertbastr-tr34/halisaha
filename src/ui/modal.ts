@@ -2,6 +2,8 @@
  * Alttan açılan sayfa (bottom sheet). Android geri tuşu sayfayı kapatır;
  * açıkken arka plan erişilebilirlik ağacından çıkarılır (inert).
  */
+import { sheetExit } from "./motion";
+
 let opener: HTMLElement | null = null;
 let pushed = false;
 let afterBack: (() => void) | null = null;
@@ -81,6 +83,8 @@ export function closeModal(fromPop = false, then?: () => void): void {
     then?.();
     return;
   }
+  // Kapanış animasyonu: pencerenin görüntüsü gövdede aşağı kayar; #modal hemen boşalır
+  sheetExit(box);
   box.hidden = true;
   box.innerHTML = "";
   setInert(false);

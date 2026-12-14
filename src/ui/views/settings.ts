@@ -15,6 +15,7 @@ import { pubSection } from "./pubpage";
 import { BIB_COLORS, teamColor, teamName } from "../../domain/teamstyle";
 import { L } from "../../domain/kinds";
 import type { Side } from "../../domain/types";
+import { hapticsOn, hapticsSupported } from "../motion";
 
 /**
  * Üstte en sık değişenler (maç günleri, format, ücret, IBAN) açık; seyrek kullanılanlar (oyuncu
@@ -101,6 +102,8 @@ function appSection(): string {
   let body = '<div class="grid2 stack mb">' +
     '<label class="fld">' + esc(t("language")) + '<select data-f="s.lang"><option value="tr"' + (s.lang === "tr" ? " selected" : "") + ' lang="tr">Türkçe</option><option value="en"' + (s.lang === "en" ? " selected" : "") + ' lang="en">English</option></select></label>' +
     '<label class="fld">' + esc(t("theme")) + '<select data-f="s.theme">' + (["system", "light", "dark"] as const).map((v) => '<option value="' + v + '"' + (s.theme === v ? " selected" : "") + ">" + esc(t(v === "system" ? "themeSystem" : v === "light" ? "themeLight" : "themeDark")) + "</option>").join("") + "</select></label></div>";
+  // Titreşim cihaz tercihidir (eşitlenmez): yalnızca titreşim verebilen cihazda
+  if (hapticsSupported()) body += '<div class="toggles mb"><button type="button" class="toggle' + (hapticsOn() ? " on" : "") + '" data-a="haptics" aria-pressed="' + hapticsOn() + '">' + esc(t("haptics")) + "</button></div>";
   if (isStandalone()) body += '<p class="muted m0">' + esc(t("installedOk")) + "</p>";
   else if (pwa.canInstall()) body += '<p class="muted">' + esc(t("installHint")) + '</p><button type="button" class="btn primary" data-a="install">' + IC.install + esc(t("installApp")) + "</button>";
   else if (isIOS()) body += '<p class="muted">' + esc(t("installHint")) + '</p><p class="m0">' + esc(t("iosInstall")) + "</p>";

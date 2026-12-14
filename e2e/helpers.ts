@@ -16,13 +16,17 @@ export async function stubGoogle(ctx: BrowserContext): Promise<void> {
  */
 export const TEST_NOW = "2026-10-11T12:00:00+03:00";
 
-/** Her tarayıcı bağlamında (page fikstürü ve browser.newContext) Google betiklerini boş yanıtlayan, saati TEST_NOW'dan başlatan test. */
+/**
+ * Her tarayıcı bağlamında (page fikstürü ve browser.newContext) Google betiklerini boş yanıtlayan, saati TEST_NOW'dan başlatan test.
+ * Bağlamlar "Hareketi azalt" açık başlar: kapanan alt pencerenin kısa süren görüntüsü seçicilere denk gelmez,
+ * geçişler beklenmez. Hareketli yol e2e/motion.spec.ts'te (reducedMotion: "no-preference") sınanır.
+ */
 export const test = base.extend<object, { stubbedBrowser: void }>({
   stubbedBrowser: [
     async ({ browser }, use) => {
       const newContext = browser.newContext.bind(browser);
       browser.newContext = async (options) => {
-        const ctx = await newContext(options);
+        const ctx = await newContext({ reducedMotion: "reduce", ...options });
         await stubGoogle(ctx);
         await ctx.clock.install({ time: TEST_NOW });
         return ctx;

@@ -15,6 +15,8 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:4174",
     locale: "tr-TR",
+    // Animasyonsuz (e2e/helpers.ts ile aynı); hareketli yol e2e/motion.spec.ts'te
+    contextOptions: { reducedMotion: "reduce" },
     timezoneId: "Europe/Istanbul",
     browserName: "chromium",
     launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {},

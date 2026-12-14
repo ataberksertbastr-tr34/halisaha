@@ -56,6 +56,7 @@ import { openFieldEditor, openText } from "../ui/sheets";
 import { toast } from "../ui/toast";
 import { copyText, readClipText } from "../ui/clipboard";
 import { clipKind } from "../domain/clip";
+import { haptic, hapticsOn, setHapticsOn } from "../ui/motion";
 
 const $ = <T extends HTMLElement = HTMLInputElement>(sel: string) => document.querySelector(sel) as T | null;
 const val = (sel: string) => ($(sel) as HTMLInputElement | null)?.value ?? "";
@@ -1070,6 +1071,12 @@ registerActions({
     commit();
     if (r?.made.length) toast(t("scheduled", { n: r.made.length }));
     else if (r?.removed.length) toast(t("unscheduled", { r: r.removed.length }));
+  },
+  // Cihaz tercihi: açılınca bir kez titrer (nasıl hissettirdiğini görmek için)
+  haptics: () => {
+    setHapticsOn(!hapticsOn());
+    haptic("tick");
+    render();
   },
   newField: () => openFieldEditor(null, null),
   editField: (ds) => openFieldEditor(ds.id!, null),

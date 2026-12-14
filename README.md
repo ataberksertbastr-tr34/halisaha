@@ -451,7 +451,15 @@ Eşitleme açıksa veriler bulutta da durur; yine de arada bir yedek almak iyidi
 - Türkçe / İngilizce, açık (fildişi) / koyu (gece) tema; Predators renkleri
   (gece siyahı, altın, bordo, krem). Etkinlik sekmesinde armalı "maç günü"
   başlığı ve kadro doluluk çubuğu; diğer sayfalarda ince kulüp çubuğu ve
-  sıradaki etkinlik rozeti. Ana ekrandan açılınca armalı açılış ekranı.
+  sıradaki etkinlik rozeti. Ana ekrandan açılınca armalı açılış ekranı
+  (uygulama hazır olunca kalkar).
+- **Akıcı geçişler:** sekme ve sayfa değişince yeni sayfa kısa bir kaymayla gelir
+  (sağdaki sekmeye sağdan, geri dönüşte soldan); sekme çubuğundaki altın çizgi
+  yeni sekmeye kayar; alt pencereler kayarak açılıp kapanır; düğmeler basınca
+  hafifçe içe göçer (iPhone'da da). Telefonda "Hareketi azalt" açıksa animasyon yok.
+- **Titreşim:** kura ve takım kurma, skor, ödeme alma, maçı bitirme ve "Emin misin?"
+  onayında kısa titreşim (Android; iPhone'da iOS 18 ve sonrası). Ayarlar → Uygulama →
+  "Dokunuşta titreşim" ile o cihazda kapatılır.
 
 ---
 

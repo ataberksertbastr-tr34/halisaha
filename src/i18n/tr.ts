@@ -48,6 +48,7 @@ export const tr = {
   install: "Yükle", installApp: "Uygulamayı yükle", offline: "Çevrimdışı", appSection: "Uygulama",
   installHint: "Ana ekrana kurarsan uygulama gibi açılır ve internetsiz de çalışır.",
   iosInstall: "iPhone'da: Safari'de alttaki Paylaş düğmesine dokun, sonra \"Ana Ekrana Ekle\" de. Ana ekrandaki uygulama Safari'deki verileri görmez: önce yedeği paylaş ya da eşitlemeye giriş yap.",
+  haptics: "Dokunuşta titreşim (kura, skor, ödeme)",
   installedOk: "Uygulama bu cihazda kurulu.", version: "Sürüm",
   backupNever: "Henüz yedek almadın.", backupAgo: "Son yedek: {n} gün önce.", backupToday: "Son yedek: bugün.",
   shareBackup: "Yedeği paylaş", downloadBackup: "Dosya olarak indir", chooseFile: "Dosya seç", orPaste: "ya da yedek metnini yapıştır:",
