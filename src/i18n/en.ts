@@ -50,6 +50,7 @@ export const en: Record<MsgKey, string> = {
   install: "Install", installApp: "Install the app", offline: "Offline", appSection: "App",
   installHint: "Install it on your home screen to open it like an app and use it offline.",
   iosInstall: "On iPhone: tap the Share button in Safari, then \"Add to Home Screen\". The home screen app can't see Safari's data: share a backup or sign in to sync first.",
+  haptics: "Vibrate on key taps (draws, score, payments)",
   installedOk: "The app is installed on this device.", version: "Version",
   backupNever: "You haven't made a backup yet.", backupAgo: "Last backup: {n} days ago.", backupToday: "Last backup: today.",
   shareBackup: "Share backup", downloadBackup: "Download file", chooseFile: "Choose file", orPaste: "or paste the backup text:",

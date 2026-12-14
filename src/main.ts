@@ -34,6 +34,7 @@ import { applyFilter } from "./ui/components";
 import { updateTemplatePreview } from "./ui/views/templates";
 import { onEventField } from "./app/eventHandlers";
 import { elapsed, tickClock } from "./ui/clock";
+import { HAPTIC_ACTIONS, haptic, hideSplash, reducedMotion } from "./ui/motion";
 
 /** Arama kutusu: yazarken yeniden çiz, imleci koru (kurallar, disiplin). */
 function liveSearch(id: string, set: (q: string) => void, q: string): void {
@@ -88,8 +89,8 @@ async function boot(): Promise<void> {
   addBanner(syncInviteBanner);
   autoSchedule();
   renderApp();
-  // Açılış ekranı (yalnızca ana ekrandan açılınca görünür) animasyondan sonra kalkar
-  window.setTimeout(() => document.getElementById("splash")?.remove(), 1600);
+  // Açılış ekranı (yalnızca ana ekrandan açılınca görünür): uygulama çizilince kalkar
+  hideSplash();
   // Uygulama ertesi gün öne geldiğinde yeni maç günlerini planla, hatırlatmaları tazele
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
@@ -268,12 +269,19 @@ function bindEvents(): void {
     }
     const b = target.closest<HTMLElement>("[data-a]");
     if (b) {
-      if (needsConfirm(b, t("sure"))) return;
+      if (needsConfirm(b, t("sure"))) return haptic("warn");
+      const hap = HAPTIC_ACTIONS[b.dataset.a!];
+      if (hap) haptic(hap);
       dispatch(b.dataset.a!, b.dataset, b);
       return;
     }
+    // Katlanır bölüm elle açılınca içerik kısa bir solmayla gelir (yeniden çizimde gelmez)
+    const sm = target.closest("summary");
+    if (sm && sm.parentElement instanceof HTMLDetailsElement && !reducedMotion()) sm.parentElement.dataset.anim = "1";
     if (target.id === "modal") closeModal();
   });
+  // iPhone Safari :active hâlini yalnızca bir dokunuş dinleyicisi varken uygular (basma tepkisi)
+  document.addEventListener("touchstart", () => undefined, { passive: true });
   document.addEventListener("change", (e) => {
     const el = e.target as HTMLInputElement;
     if (el.id === "importFile") return importFromFile(el);

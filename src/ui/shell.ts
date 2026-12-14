@@ -1,7 +1,7 @@
 /** Uygulama kabuğu: üst bölüm (sıradaki maç), alt sekme çubuğu ve görünüm seçimi. */
 import { t, type MsgKey } from "../i18n";
 import { store, today, ui, type FilterKey } from "../app/store";
-import { route, tabOf, type RouteName, type Tab } from "../app/router";
+import { route, tabOf, type Route, type RouteName, type Tab } from "../app/router";
 import { esc } from "../domain/text";
 import { ddmm } from "../domain/dates";
 import { fieldOf } from "../domain/fields";
@@ -30,6 +30,7 @@ import { viewPlayer } from "./views/player";
 import { viewRules } from "./views/rules";
 import { preloadBookPdf } from "./rulebookPdf";
 import { syncChip } from "./views/sync";
+import { enterDir, reducedMotion } from "./motion";
 
 const VIEWS: Partial<Record<RouteName, () => string>> = {
   match: viewMatch, teams: viewTeams, pay: viewPay, players: viewPlayers, more: viewMore,
@@ -59,6 +60,10 @@ export function applyTheme(): void {
   root.style.setProperty("--on-bibB", onColor(b));
 }
 
+/** Son çizilen sayfa: geçiş yönü için (motion.ts enterDir). */
+let shown: Route | null = null;
+let enterTimer = 0;
+
 export function renderApp(): void {
   // Veri daha yeni bir sürümle kaydedilmiş: "Önce güncelle" ekranı kalır (main.ts showFuture)
   if (storageMode() === "blocked") return;
@@ -70,6 +75,15 @@ export function renderApp(): void {
   renderTabs();
   const r = route();
   const view = document.getElementById("view")!;
+  // Sayfa değiştiyse yeni görünüm kısa bir kayma/solmayla girer (CSS #view[data-enter]); aynı sayfa yeniden çizilirken girmez
+  const dir = reducedMotion() ? "" : enterDir(shown, r);
+  window.clearTimeout(enterTimer);
+  if (dir) {
+    view.dataset.enter = dir;
+    // Geçiş bitince kalkar: kayan içerik yalnızca geçiş sırasında kırpılır (yatay kaydırma oluşmasın)
+    enterTimer = window.setTimeout(() => delete view.dataset.enter, 400);
+  } else delete view.dataset.enter;
+  shown = { ...r };
   view.innerHTML = (VIEWS[r.name] || viewMatch)();
   document.body.dataset.route = r.name;
   (Object.keys(ui.f) as FilterKey[]).forEach(applyFilter);
@@ -142,8 +156,26 @@ export function refreshHeroStatus(): void {
   if (el) el.innerHTML = heroStatus();
 }
 
+/**
+ * Alt sekme çubuğu. Dil değişmedikçe düğmeler yerinde kalır, yalnızca seçili sekme değişir:
+ * altın çizgi (.tab-ind) yeni sekmeye kayar, simge hafifçe büyüyüp yerine oturur.
+ */
 function renderTabs(): void {
   const cur = tabOf(route());
-  document.getElementById("tabs")!.innerHTML = '<div class="tabs-in">' + TAB_ITEMS.map(([k, l, ic]) =>
+  const idx = TAB_ITEMS.findIndex(([k]) => k === cur);
+  const tabs = document.getElementById("tabs")!;
+  const lang = store.s.settings.lang;
+  const box = tabs.querySelector<HTMLElement>(".tabs-in");
+  if (box && box.dataset.lang === lang) {
+    box.style.setProperty("--i", String(idx));
+    box.querySelectorAll<HTMLElement>(".tab").forEach((b) => {
+      const on = b.dataset.v === cur;
+      b.classList.toggle("on", on);
+      if (on) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    });
+    return;
+  }
+  tabs.innerHTML = '<div class="tabs-in" data-lang="' + esc(lang) + '" style="--i:' + idx + '"><span class="tab-ind" aria-hidden="true"></span>' + TAB_ITEMS.map(([k, l, ic]) =>
     '<button type="button" class="tab' + (cur === k ? " on" : "") + '" data-a="tab" data-v="' + k + '"' + (cur === k ? ' aria-current="page"' : "") + '><span class="ti">' + IC[ic] + "</span><span>" + esc(t(l)) + "</span></button>").join("") + "</div>";
 }
