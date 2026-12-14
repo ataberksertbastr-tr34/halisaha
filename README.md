@@ -556,4 +556,9 @@ bozulan bir şey varsa GitHub e-postayla haber verir.
 `scripts/make-icons.ts` ile üretilir, üst bölümdeki arma `public/brand/crest.webp`.
 
 **Fontlar:** Barlow ve Barlow Condensed (SIL Open Font License 1.1,
-`src/assets/fonts/OFL.txt`) uygulamaya gömülüdür.
+`src/assets/fonts/OFL.txt`) uygulamaya gömülüdür. Beş kalınlığın ve Türkçe
+harf dosyalarının (latin-ext) hepsi HTML'de ön yüklenir; ilk ekran fontlar
+hazır olunca çizilir (`src/ui/fonts.ts`, ağ yavaşsa en fazla 0,5 sn beklenir),
+yazı yedek fonttan Barlow'a atlamaz. Canlı değişen sayaç ve tutarlar eşit
+genişlikli rakamla yazılır (`tabular-nums`). Yeni bir kalınlık eklenirse
+`fonts.css` ile `src/ui/fonts.ts` birlikte güncellenir (`e2e/fonts.spec.ts`).

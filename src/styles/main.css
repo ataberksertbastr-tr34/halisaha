@@ -422,6 +422,11 @@ details summary { cursor: pointer; font-weight: 600; min-height: 44px; display: 
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
+/* ---------- rakamlar ---------- */
+/* Canlı değişen sayaç ve tutarlar eşit genişlikli rakamla (0/3 → 1/3, 950 → 1.000 ₺): sayı değişince satır kaymaz.
+   Skor, saat, tutar ve tablolar kendi kurallarında zaten böyle; düz yazıdaki rakamlar orantılı kalır. */
+.hero-chip, .hero-count, .meta, .mc-meta, .todo-all, .bal, .tally, .g-st, .sb-sets, .sb-set, .tn-board, .champ-k { font-variant-numeric: tabular-nums; }
+
 /* ---------- sayfa geçişi ---------- */
 /* Sayfa değişince yeni görünüm kısa bir kayma ve solmayla girer (shell.ts: data-enter; aynı sayfa yeniden çizilirken yok).
    Sağdaki sekmeye/alt sayfaya giderken sağdan, geri dönerken soldan; bölümler art arda. */
