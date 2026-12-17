@@ -42,7 +42,7 @@ export function showBankPreview(s: State, rows: BankRow[], today: string): void 
     if (top.length) o += '<optgroup label="' + esc(t("bankSuggested")) + '">' + top.map((id) => opt(id, nameOf(id), id === sel)).join("") + "</optgroup>";
     if (debtors.length) o += '<optgroup label="' + esc(t("debts")) + '">' + debtors.filter((p) => !top.includes(p.id)).map((p) => opt(p.id, p.name + " · " + money(owed(p.id)), false)).join("") + "</optgroup>";
     o += '<optgroup label="' + esc(t("bankEveryone")) + '">' + others.filter((p) => !top.includes(p.id)).map((p) => opt(p.id, p.name, false)).join("") + "</optgroup>";
-    h += '<label class="fld bankrow"><span class="bk-head"><strong>' + esc(who) + '</strong><b class="bk-amt' + (r.out ? " neg" : "") + '">' + esc((r.out ? "−" : "") + money(r.amount)) + "</b></span>" +
+    h += '<label class="fld bankrow"><span class="bk-head"><strong>' + esc(who) + '</strong><b class="bk-amt' + (r.out ? " loss" : "") + '">' + esc((r.out ? "−" : "") + money(r.amount)) + "</b></span>" +
       '<span class="small muted">' + esc(meta) + "</span>" +
       // Hesaptan çıkan para ödeme değildir: seçilemez
       '<select id="bk-' + i + '" aria-label="' + esc(who + " " + money(r.amount)) + '"' + (r.out ? " disabled" : "") + ">" + (r.out ? opt("", t("pasteSkip"), true) : o) + "</select></label>";

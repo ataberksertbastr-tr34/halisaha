@@ -15,7 +15,7 @@
   --onyx: #13161C; --onyx-2: #1A1E26; --night: #0B0D11; --cream: #EEEAD9; --ivory: #F7F1E3;
   /* zemin ve yazı (açık: fildişi kâğıt) */
   --bg: #F3EFE6; --surface: #FFFDF8; --surface-2: #F7F2E8; --surface-3: #EDE6D7;
-  --ink: #15171C; --muted: #5E584D; --line: #E6DDCC; --line-2: #D6CBB6;
+  --ink: #15171C; --muted: #5E584D; --ph: #746D5F; --line: #E6DDCC; --line-2: #D6CBB6;
   /* eylem: açık temada gece siyahı düğme, altın ikon */
   --primary: var(--onyx); --primary-bg: linear-gradient(180deg, #23272F 0%, #13161C 100%); --on-primary: #F5EEDB; --primary-ic: var(--gold-hi); --primary-2: #000;
   --accent: var(--crimson); --accent-soft: rgba(132, 25, 31, .08); --hair: rgba(201, 160, 75, .55);
@@ -40,7 +40,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0A0C10; --surface: #12151B; --surface-2: #181C23; --surface-3: #20252E;
-    --ink: #F0EBDC; --muted: #A59E8E; --line: #242932; --line-2: #333945;
+    --ink: #F0EBDC; --muted: #A59E8E; --ph: #8F887A; --line: #242932; --line-2: #333945;
     --primary: var(--gold); --primary-bg: var(--gold-metal); --on-primary: #14161B; --primary-ic: #14161B; --primary-2: #B08A3A;
     --accent: var(--gold); --accent-soft: rgba(201, 160, 75, .12); --gold-ink: var(--gold-hi); --crimson-ink: #F0767E;
     --ok: #4CC38A; --on-ok: #0C0E12; --warn: #E8B33A; --on-warn: #0C0E12; --bad: #F0767E; --on-bad: #0C0E12;
@@ -51,7 +51,7 @@
 }
 :root[data-theme="dark"] {
   --bg: #0A0C10; --surface: #12151B; --surface-2: #181C23; --surface-3: #20252E;
-  --ink: #F0EBDC; --muted: #A59E8E; --line: #242932; --line-2: #333945;
+  --ink: #F0EBDC; --muted: #A59E8E; --ph: #8F887A; --line: #242932; --line-2: #333945;
   --primary: var(--gold); --primary-bg: var(--gold-metal); --on-primary: #14161B; --primary-ic: #14161B; --primary-2: #B08A3A;
   --accent: var(--gold); --accent-soft: rgba(201, 160, 75, .12); --gold-ink: var(--gold-hi); --crimson-ink: #F0767E;
   --ok: #4CC38A; --on-ok: #0C0E12; --warn: #E8B33A; --on-warn: #0C0E12; --bad: #F0767E; --on-bad: #0C0E12;
@@ -205,6 +205,7 @@ input[type=text], input[type=search], input[type=tel], input[type=url], input[ty
 input[type=date], input[type=time], input[type=datetime-local] { -webkit-appearance: none; appearance: none; }
 input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; }
+::placeholder { color: var(--ph); opacity: 1; }
 textarea { min-height: 120px; resize: vertical; line-height: 1.4; }
 select { padding-right: 30px; }
 
@@ -515,7 +516,7 @@ button.qbtn { cursor: pointer; }
 .acctrow { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; border: none; background: none; padding: 4px 0; text-align: left; color: inherit; }
 .acctrow > svg { width: 18px; height: 18px; color: var(--muted); }
 .bal { font-weight: 700; font-size: 14px; white-space: nowrap; flex: 0 0 auto; }
-.neg { color: var(--bad); } .pos { color: var(--ok); }
+.loss { color: var(--bad); } .gain { color: var(--ok); }
 .money-sum.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ledger-bal { font-family: var(--display); font-weight: 800; font-size: 30px; margin: 0 0 10px; }
 .paybox { background: var(--surface-2); border-radius: 14px; padding: 12px; margin-bottom: 12px; }

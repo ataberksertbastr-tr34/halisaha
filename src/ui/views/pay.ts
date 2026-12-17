@@ -170,8 +170,8 @@ function debtsSection(): string {
 
 /* ---------- Kişiler ---------- */
 function balanceLabel(a: Account): { text: string; cls: string } {
-  if (a.owed > 0.004) return { text: t("owesAmt", { a: money(a.owed) }), cls: "neg" };
-  if (a.credit > 0.004) return { text: t("creditAmt", { a: money(a.credit) }), cls: "pos" };
+  if (a.owed > 0.004) return { text: t("owesAmt", { a: money(a.owed) }), cls: "loss" };
+  if (a.credit > 0.004) return { text: t("creditAmt", { a: money(a.credit) }), cls: "gain" };
   return { text: t("settledAcc"), cls: "" };
 }
 
@@ -182,7 +182,7 @@ function peopleView(): string {
   const owed = acc.reduce((tot, a) => tot + a.owed, 0);
   const credit = acc.reduce((tot, a) => tot + a.credit, 0);
   acc.sort((a, b) => b.owed - a.owed || b.credit - a.credit || a.name.localeCompare(b.name, "tr"));
-  let h = '<section class="section"><div class="money-sum two"><div class="count"><b class="neg">' + esc(money(owed)) + "</b><span>" + esc(t("totalOwed")) + '</span></div><div class="count"><b class="pos">' + esc(money(credit)) + "</b><span>" + esc(t("creditors")) + "</span></div></div>";
+  let h = '<section class="section"><div class="money-sum two"><div class="count"><b class="loss">' + esc(money(owed)) + "</b><span>" + esc(t("totalOwed")) + '</span></div><div class="count"><b class="gain">' + esc(money(credit)) + "</b><span>" + esc(t("creditors")) + "</span></div></div>";
   h += '<button type="button" class="btn block mb" data-a="bankOpen">' + IC.wallet + esc(t("bankOpen")) + "</button>";
   h += '<div class="search">' + IC.search + '<input type="search" id="q-people" data-q="people" placeholder="' + esc(t("searchPeople")) + '" value="' + esc(ui.f.people.q) + '" autocomplete="off" aria-label="' + esc(t("searchPeople")) + '"><button type="button" class="clr" data-a="clearQ" data-k="people" aria-label="' + esc(t("close")) + '"' + (ui.f.people.q ? "" : " hidden") + ">" + IC.close + "</button></div>";
   h += '<ul class="plist" id="list-people">';
@@ -218,12 +218,12 @@ export function openLedger(id: string): void {
     const cm = c.mid ? getMatch(S, c.mid) : null;
     const d = dayShort(c.date) + " " + ddmm(c.date);
     const title = c.cid ? (c.note || t("extraCharge")) + " · " + d : cm && !isFootball(cm) ? t("eventShareRow", { d, e: eventTitle(cm) }) : t("chargeRow", { d });
-    rows.push({ at: c.date + "1", html: '<li class="lrow"><div class="pname"><strong>' + esc(title) + "</strong>" + st + '</div><span class="amount neg">−' + esc(money(c.amount)) + "</span></li>" });
+    rows.push({ at: c.date + "1", html: '<li class="lrow"><div class="pname"><strong>' + esc(title) + "</strong>" + st + '</div><span class="amount loss">−' + esc(money(c.amount)) + "</span></li>" });
   });
   a?.payments.forEach((p) => {
     const m = p.mid ? getMatch(S, p.mid) : null;
     const sub = [ddmm(p.at), m ? dayShort(m.date) + " " + ddmm(m.date) : "", p.note || ""].filter(Boolean).join(" · ");
-    rows.push({ at: p.at + "2", html: '<li class="lrow"><div class="pname"><strong>' + esc(p.amount < 0 ? t("refundNote") : t("paymentRow")) + '</strong><span class="meta">' + esc(sub) + '</span></div><span class="amount pos">' + (p.amount < 0 ? "−" : "+") + esc(money(Math.abs(p.amount))) + "</span>" +
+    rows.push({ at: p.at + "2", html: '<li class="lrow"><div class="pname"><strong>' + esc(p.amount < 0 ? t("refundNote") : t("paymentRow")) + '</strong><span class="meta">' + esc(sub) + '</span></div><span class="amount gain">' + (p.amount < 0 ? "−" : "+") + esc(money(Math.abs(p.amount))) + "</span>" +
       '<button type="button" class="tx" data-a="delPayment" data-id="' + esc(p.id) + '" data-pid="' + esc(id) + '" aria-label="' + esc(t("del")) + '">' + IC.close + "</button></li>" });
   });
   rows.sort((x, y) => y.at.localeCompare(x.at));
@@ -246,7 +246,7 @@ function cashView(): string {
   const inflow = S.payments.reduce((tot, p) => tot + p.amount, 0);
   const field = S.matches.filter((m) => m.status === "played").reduce((tot, m) => tot + (Number(m.price) || 0), 0);
   const exp = S.expenses.reduce((tot, e) => tot + e.amount, 0);
-  let h = '<section class="section" aria-labelledby="h-cash"><h2 id="h-cash">' + esc(t("cashBox")) + '</h2><div class="cashbig ' + (cash < 0 ? "neg" : "pos") + '">' + esc(money(cash)) + "</div>" +
+  let h = '<section class="section" aria-labelledby="h-cash"><h2 id="h-cash">' + esc(t("cashBox")) + '</h2><div class="cashbig ' + (cash < 0 ? "loss" : "gain") + '">' + esc(money(cash)) + "</div>" +
     '<p class="small muted center">' + esc(cash < 0 ? t("cashNeg", { a: money(-cash) }) : t("cashHint")) + "</p>" +
     '<div class="money-sum"><div class="count"><b>' + esc(money(inflow)) + "</b><span>" + esc(t("mCollected")) + '</span></div><div class="count"><b>' + esc(money(field)) + "</b><span>" + esc(t("mField")) + '</span></div><div class="count"><b>' + esc(money(exp)) + "</b><span>" + esc(t("mExpenses")) + "</span></div></div></section>";
   h += '<section class="section" aria-labelledby="h-month"><h2 id="h-month">' + esc(t("monthly")) + '</h2><label class="fld"><span class="visually-hidden">' + esc(t("monthly")) + '</span><select data-f="month">' +
@@ -254,7 +254,7 @@ function cashView(): string {
     '<dl class="kv">' +
     kv(t("mPlayed"), String(sum.played) + (sum.cancelled ? " (+" + sum.cancelled + " " + t("mCancelled").toLocaleLowerCase(S.settings.lang) + ")" : "")) +
     kv(t("mField"), money(sum.fieldCost)) + kv(t("mBilled"), money(sum.billed)) + (sum.extras ? kv(t("mExtras"), money(sum.extras)) : "") + kv(t("mCollected"), money(sum.collected)) + kv(t("mExpenses"), money(sum.expenses)) +
-    kv(t("mCash"), money(sum.cash), sum.cash < 0 ? "neg" : "pos") + "</dl>" +
+    kv(t("mCash"), money(sum.cash), sum.cash < 0 ? "loss" : "gain") + "</dl>" +
     '<button type="button" class="btn primary block mt-s" data-a="cashShare" data-v="' + esc(mk) + '">' + IC.share + esc(t("cashShare")) + "</button>" +
     '<p class="small muted mt-s m0">' + esc(t("cashShareHint")) + "</p></section>";
   h += '<section class="section" aria-labelledby="h-exp"><h2 id="h-exp">' + esc(t("expenses")) + "</h2>" +
@@ -269,7 +269,7 @@ function cashView(): string {
     h += '<ul class="llist mt">';
     items.forEach((e) => {
       const cat = EXP_CATS.find(([k]) => k === e.cat)?.[1] || "expOther";
-      h += '<li class="lrow"><div class="pname"><strong>' + esc(t(cat)) + '</strong><span class="meta">' + esc([ddmm(e.at) + "." + e.at.slice(0, 4), e.note].filter(Boolean).join(" · ")) + '</span></div><span class="amount neg">−' + esc(money(e.amount)) + "</span>" +
+      h += '<li class="lrow"><div class="pname"><strong>' + esc(t(cat)) + '</strong><span class="meta">' + esc([ddmm(e.at) + "." + e.at.slice(0, 4), e.note].filter(Boolean).join(" · ")) + '</span></div><span class="amount loss">−' + esc(money(e.amount)) + "</span>" +
         '<button type="button" class="tx" data-a="delExpense" data-id="' + esc(e.id) + '" aria-label="' + esc(t("del")) + '">' + IC.close + "</button></li>";
     });
     h += "</ul>";
