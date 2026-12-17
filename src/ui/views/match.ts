@@ -30,9 +30,9 @@ const ATT_SYM: Record<Att, string> = { in: "✓", maybe: "?", out: "✕", late: 
 
 export function viewMatch(): string {
   const S = store.s;
-  if (!S.players.length) return emptyState(t("bulkHint"), { a: "tab", v: "players", label: t("goPlayers") }, t("noPlayersYet"));
+  if (!S.players.length) return emptyState("players", t("bulkHint"), { a: "tab", v: "players", label: t("goPlayers") }, t("noPlayersYet"));
   const m = currentMatch(S, ui.matchId, today());
-  if (!m) return matchChips("") + todoBlock(null) + emptyState(t("noEvent"), { a: "newEvent", label: t("createEvent") }) + historyBlock();
+  if (!m) return matchChips("") + todoBlock(null) + emptyState("calendar", t("noEvent"), { a: "newEvent", label: t("createEvent") }) + historyBlock();
   return matchChips(m.id) + todoBlock(m) + matchCard(m) + prepBlock(m) + attendanceBlock(m) + (isFootball(m) ? "" : carsBlock(m)) + resultBlock(m) + historyBlock();
 }
 
@@ -160,7 +160,7 @@ function attendanceBlock(m: Match): string {
       ATT_KEYS.map((k) => '<button type="button" data-a="att" data-id="' + esc(p.id) + '" data-s="' + k + '" class="' + (s === k ? "on-" + k : "") + '" aria-pressed="' + (s === k) + '" aria-label="' + esc(t(k)) + '" title="' + esc(t(k)) + '">' + ATT_SYM[k] + "</button>").join("") +
       "</div>" + (g ? '<button type="button" class="tx" data-a="rmGuest" data-id="' + esc(p.id) + '" aria-label="' + esc(t("remove") + " " + p.name) + '">' + IC.close + "</button>" : "") + "</div></li>";
   });
-  h += '</ul><p class="none-msg" id="none-att" hidden>' + esc(t("noResults")) + "</p>";
+  h += '</ul><p class="none-msg" id="none-att" hidden>' + IC.search + esc(t("noResults")) + "</p>";
   h += '<p class="legend">' + esc(t("legend")) + "<br>" + esc(t("enterHint")) + "</p>";
   h += '<button type="button" class="btn block ghost" data-a="attLog" data-id="' + esc(m.id) + '">' + IC.list + esc(t("attLog")) + (m.log.length ? " (" + m.log.length + ")" : "") + "</button>";
   const hosts = S.players.filter((p) => p.active !== false).slice().sort(trSort);

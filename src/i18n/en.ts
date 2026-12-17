@@ -11,7 +11,7 @@ export const en: Record<MsgKey, string> = {
   inviteMsg: "Invite message", buildTeams: "Build teams", result: "Result", finish: "Finish match", reopen: "Reopen", cancelMatch: "Cancel match", deleteMatch: "Delete match",
   played: "Played", cancelled: "Cancelled", history: "Past matches", noPlayersYet: "Add your players first.", goPlayers: "Add players",
   teamA: "Yellows", teamB: "Oranges", reshuffle: "Reshuffle", shareTeams: "Share teams", strengthDiff: "Strength difference",
-  tapToMove: "Tap a player to move them to the other team. ✕ takes them off the team.", needPlayers: "At least 2 players need to say \"In\" before you can build teams.",
+  tapToMove: "Tap a player to move them to the other team. ✕ takes them off the team.", needPlayers: "At least 2 players need to say \"In\" before you can build teams.", markAtt: "Mark attendance",
   perPerson: "Per person", collected: "Collected", outstanding: "Outstanding", paid: "Paid", unpaid: "Not paid", free: "Free",
   payReminder: "Payment reminder", allPaid: "Everyone paid", debts: "Outstanding debts", noDebts: "Nobody owes anything.", settle: "Mark paid",
   noPayMatch: "Create an event first to track payments.", matchSel: "Event", payers: "Payers",

@@ -10,7 +10,7 @@ import { perfRatings } from "../../domain/elo";
 import { accounts } from "../../domain/ledger";
 import { payLine } from "./discipline";
 import { dayName } from "../../domain/messages";
-import { kindIcon, posBadge, subHeader } from "../components";
+import { emptyState, kindIcon, posBadge, subHeader } from "../components";
 import { eventTitle, isFootball } from "../../domain/kinds";
 import { teamName } from "../../domain/teamstyle";
 import { eventTable, tennisTable } from "../../domain/stats";
@@ -25,7 +25,7 @@ export function viewPlayer(): string {
   const S = store.s;
   const id = route().arg || "";
   const p = S.players.find((x) => x.id === id);
-  if (!p) return subHeader(t("playerCard"), "players") + '<section class="section empty"><p>' + esc(t("notFound")) + "</p></section>";
+  if (!p) return subHeader(t("playerCard"), "players") + emptyState("players", t("notFound"));
   const card = playerCard(S, id, "");
   const r = card.row;
   const rel = reliability(S)[id];
@@ -41,9 +41,9 @@ export function viewPlayer(): string {
     tile(t("cardGoals"), String(r?.goals || 0)) +
     tile(t("cardRate"), "%" + Math.round((r?.rate || 0) * 100)) +
     tile(t("cardMvp"), String(r?.mvp || 0)) +
-    tile(t("cardRel"), rel ? "%" + rel.score : "—", rel && rel.score < 80 ? "neg" : "") +
+    tile(t("cardRel"), rel ? "%" + rel.score : "—", rel && rel.score < 80 ? "loss" : "") +
     (perf ? tile(t("cardPerf"), perf.perf.toLocaleString(S.settings.lang === "en" ? "en-GB" : "tr-TR") + " (" + p.rating + ")") : "") +
-    tile(t("cardBalance"), acc ? (acc.owed > 0 ? "−" + money(acc.owed) : acc.credit > 0 ? "+" + money(acc.credit) : money(0)) : money(0), acc && acc.owed > 0 ? "neg" : acc && acc.credit > 0 ? "pos" : "") +
+    tile(t("cardBalance"), acc ? (acc.owed > 0 ? "−" + money(acc.owed) : acc.credit > 0 ? "+" + money(acc.credit) : money(0)) : money(0), acc && acc.owed > 0 ? "loss" : acc && acc.credit > 0 ? "gain" : "") +
     "</div>";
   if (rel && (rel.late || rel.noshow)) h += '<p class="small muted m0">' + esc(t("relMeta", { s: rel.score, l: rel.late, x: rel.noshow })) + "</p>";
   h += payLine(id, "small muted m0 mt-s");
@@ -67,7 +67,7 @@ export function viewPlayer(): string {
   }
   h += '<section class="section" aria-labelledby="h-payh"><h2 id="h-payh">' + esc(t("payHistory")) + "</h2>";
   if (acc && acc.payments.length) {
-    h += '<ul class="llist">' + acc.payments.slice().reverse().slice(0, 6).map((pm) => '<li class="lrow"><div class="pname"><strong>' + esc(ddmm(pm.at) + "." + pm.at.slice(0, 4)) + '</strong><span class="meta">' + esc(pm.note || "") + '</span></div><span class="amount pos">' + (pm.amount < 0 ? "−" : "+") + esc(money(Math.abs(pm.amount))) + "</span></li>").join("") + "</ul>";
+    h += '<ul class="llist">' + acc.payments.slice().reverse().slice(0, 6).map((pm) => '<li class="lrow"><div class="pname"><strong>' + esc(ddmm(pm.at) + "." + pm.at.slice(0, 4)) + '</strong><span class="meta">' + esc(pm.note || "") + '</span></div><span class="amount gain">' + (pm.amount < 0 ? "−" : "+") + esc(money(Math.abs(pm.amount))) + "</span></li>").join("") + "</ul>";
   } else h += '<p class="muted small">' + esc(t("noAccounts")) + "</p>";
   h += '<button type="button" class="btn block mt-s" data-a="ledger" data-id="' + esc(id) + '">' + IC.wallet + esc(t("openLedger")) + "</button></section>";
   void ui;

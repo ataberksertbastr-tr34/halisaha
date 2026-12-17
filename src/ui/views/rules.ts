@@ -5,7 +5,7 @@ import { ui } from "../../app/store";
 import { route } from "../../app/router";
 import { esc, norm } from "../../domain/text";
 import { matchesRule, parseRules, type RuleBook, type RuleItem } from "../../domain/rules";
-import { subHeader } from "../components";
+import { emptyState, subHeader } from "../components";
 import { IC } from "../icons";
 
 let book: RuleBook | null = null;
@@ -114,6 +114,6 @@ export function viewRules(): string {
   const sanc = sanctionsHTML(b, q);
   if (sanc) shown++;
   h += sanc;
-  if (!shown) h += '<section class="section empty"><p>' + esc(t("noRuleMatch")) + "</p></section>";
+  if (!shown) h += emptyState("search", t("noRuleMatch"));
   return h;
 }
