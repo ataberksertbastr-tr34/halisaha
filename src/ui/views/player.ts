@@ -10,7 +10,7 @@ import { perfRatings } from "../../domain/elo";
 import { accounts } from "../../domain/ledger";
 import { payLine } from "./discipline";
 import { dayName } from "../../domain/messages";
-import { kindIcon, posBadge, subHeader } from "../components";
+import { emptyState, kindIcon, posBadge, subHeader } from "../components";
 import { eventTitle, isFootball } from "../../domain/kinds";
 import { teamName } from "../../domain/teamstyle";
 import { eventTable, tennisTable } from "../../domain/stats";
@@ -25,7 +25,7 @@ export function viewPlayer(): string {
   const S = store.s;
   const id = route().arg || "";
   const p = S.players.find((x) => x.id === id);
-  if (!p) return subHeader(t("playerCard"), "players") + '<section class="section empty"><p>' + esc(t("notFound")) + "</p></section>";
+  if (!p) return subHeader(t("playerCard"), "players") + emptyState("players", t("notFound"));
   const card = playerCard(S, id, "");
   const r = card.row;
   const rel = reliability(S)[id];

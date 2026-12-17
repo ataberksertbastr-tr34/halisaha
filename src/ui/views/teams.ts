@@ -41,11 +41,11 @@ const fmt1 = (n: number) => (Math.round(n * 10) / 10).toLocaleString(store.s.set
 export function viewTeams(): string {
   const S = store.s;
   const m = currentMatch(S, ui.matchId, today());
-  if (!m) return matchChips("") + emptyState(t("noEvent"), { a: "newEvent", label: t("createEvent") });
+  if (!m) return matchChips("") + emptyState("calendar", t("noEvent"), { a: "newEvent", label: t("createEvent") });
   let h = matchChips(m.id);
   const k = kindOf(m);
   const ids = active(S, m);
-  if (ids.length < 2) return h + emptyState(t("needPlayers"), { a: "tab", v: "match", label: t("tabMatch") }) + (k.teams === "pitch" || k.teams === "two" ? rulesSection(m) : "");
+  if (ids.length < 2) return h + emptyState("teams", t("needPlayers"), { a: "tab", v: "match", label: t("markAtt") }) + (k.teams === "pitch" || k.teams === "two" ? rulesSection(m) : "");
   if (k.teams === "tables") return h + tablesView(m);
   const cup = isCup(m);
   if (k.teams === "queue" && agreeValue(m, "mode") !== "double") return h + (cup ? cupView(m) : queueView(m));
@@ -76,7 +76,7 @@ function twoTeamsView(m: Match): string {
       h += '<li class="prow" data-n="' + esc(norm(p.name)) + '" data-p="' + esc(p.pos || "") + '"><div class="pmain"><div class="pname"><strong>' + esc(p.name) + '</strong><span class="meta"><span class="pips">' + pips(p.rating) + "</span>" + (fb ? posBadge(p) : "") + "</span></div>" +
         '<button type="button" class="btn sm bibA" data-a="addTo" data-team="a" data-id="' + esc(p.id) + '">' + esc(A) + '</button><button type="button" class="btn sm bibB" data-a="addTo" data-team="b" data-id="' + esc(p.id) + '">' + esc(B) + "</button></div></li>";
     });
-    h += '</ul><p class="none-msg" id="none-team" hidden>' + esc(t("noResults")) + "</p></section>";
+    h += '</ul><p class="none-msg" id="none-team" hidden>' + IC.search + esc(t("noResults")) + "</p></section>";
   }
   const str = strengthFn(S, m);
   h += '<section class="section">' + (fb ? '<div class="pitch-wrap">' + pitchSVG(m, ui.swapPick) + "</div>" + (ui.swapPick ? '<p class="pickhint" role="status">' + esc(t("pickSwap", { n: getP(S, m, ui.swapPick)?.name || "" })) + "</p>" : "") : "");

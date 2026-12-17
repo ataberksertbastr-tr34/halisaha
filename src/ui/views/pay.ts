@@ -62,7 +62,7 @@ function defaultPayMatch(list: Match[], acc: ReturnType<typeof accounts>): Match
 function matchPayView(): string {
   const S = store.s;
   const list = S.matches.filter((m) => m.status !== "cancelled").sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
-  if (!list.length) return emptyState(t("noPayMatch"), { a: "newEvent", label: t("createEvent") });
+  if (!list.length) return emptyState("wallet", t("noPayMatch"), { a: "newEvent", label: t("createEvent") });
   const acc = accounts(S, today());
   let m = getMatch(S, ui.payId);
   if (!m || m.status === "cancelled") m = defaultPayMatch(list, acc);
@@ -192,7 +192,7 @@ function peopleView(): string {
     h += '<li class="prow" data-n="' + esc(norm(a.name)) + '" data-p=""><button type="button" class="acctrow" data-a="ledger" data-id="' + esc(a.id) + '"><span class="pname"><strong>' + esc(a.name) + (a.guest ? ' <span class="tag">' + esc(t("guest")) + "</span>" : "") + "</strong>" +
       '<span class="meta">' + esc(t("gamesN", { n: a.charges.length }) + " · " + t("paymentRow") + " " + money(a.paidTotal)) + '</span></span><span class="bal ' + b.cls + '">' + esc(b.text) + "</span>" + IC.chevron + "</button></li>";
   });
-  return h + '</ul><p class="none-msg" id="none-people" hidden>' + esc(t("noResults")) + "</p></section>";
+  return h + '</ul><p class="none-msg" id="none-people" hidden>' + IC.search + esc(t("noResults")) + "</p></section>";
 }
 
 /** Kişinin hesap defteri: bakiye, ödeme alma, hareketler. */

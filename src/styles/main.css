@@ -324,6 +324,7 @@ select { padding-right: 30px; }
 .editor { width: 100%; margin-top: 6px; padding: 12px; background: var(--surface-2); border-radius: 14px; display: grid; gap: 10px; }
 .editor input, .editor select { background: var(--surface); }
 .none-msg { text-align: center; color: var(--muted); padding: 16px 0 6px; margin: 0; }
+.none-msg svg { display: block; width: 22px; height: 22px; margin: 0 auto 6px; color: var(--gold-ink); }
 .legend { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
 .add-row input, .guest-row input { flex: 1 1 100%; width: auto; }
 .add-row select, .guest-row select { flex: 1 1 120px; width: auto; }
@@ -407,8 +408,14 @@ select { padding-right: 30px; }
 @media (min-width: 600px) { @keyframes sheetDown { to { transform: translateY(32px); } } }
 @keyframes fadeIn { from { opacity: 0; } }
 @keyframes fadeOut { to { opacity: 0; } }
-.empty { text-align: center; padding: 26px 12px; }
-.empty p { margin: 0 0 12px; color: var(--muted); }
+/* boş ekran: armadaki altın çerçeve gibi ince halkalı ikon, kısa açıklama, tek bir sonraki adım */
+.empty { text-align: center; padding: 26px 16px 24px; }
+.empty-ic { display: flex; align-items: center; justify-content: center; width: 60px; height: 60px; margin: 0 auto 14px; border-radius: 50%; color: var(--gold-ink);
+  border: 1px solid var(--hair); background: radial-gradient(circle at 50% 35%, var(--accent-soft), transparent 70%), var(--surface-2); box-shadow: 0 0 0 5px var(--surface-2); }
+.empty-ic svg { width: 28px; height: 28px; }
+.empty h2 { margin-bottom: 6px; }
+.empty p { margin: 0 auto 16px; max-width: 34ch; color: var(--muted); line-height: 1.45; text-wrap: balance; }
+.empty p:last-child { margin-bottom: 0; }
 details summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
 .hist { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
 .hist:first-of-type { border-top: none; }

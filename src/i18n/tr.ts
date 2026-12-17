@@ -9,7 +9,7 @@ export const tr = {
   inviteMsg: "Davet mesajı", buildTeams: "Takımları kur", result: "Sonuç", finish: "Maçı bitir", reopen: "Tekrar aç", cancelMatch: "Maçı iptal et", deleteMatch: "Maçı sil",
   played: "Oynandı", cancelled: "İptal", history: "Geçmiş maçlar", noPlayersYet: "Önce oyuncularını ekle.", goPlayers: "Oyuncu ekle",
   teamA: "Sarılar", teamB: "Turuncular", reshuffle: "Yeniden karıştır", shareTeams: "Takımları paylaş", strengthDiff: "Güç farkı",
-  tapToMove: "Oyuncuya dokun, karşı takıma geçsin. ✕ ile takımdan çıkar.", needPlayers: "Takım kurmak için en az 2 kişinin \"Var\" demesi gerekiyor.",
+  tapToMove: "Oyuncuya dokun, karşı takıma geçsin. ✕ ile takımdan çıkar.", needPlayers: "Takım kurmak için en az 2 kişinin \"Var\" demesi gerekiyor.", markAtt: "Katılımı işaretle",
   perPerson: "Kişi başı", collected: "Toplanan", outstanding: "Kalan", paid: "Ödedi", unpaid: "Ödemedi", free: "Ücretsiz",
   payReminder: "Ödeme hatırlatması", allPaid: "Hepsi ödedi", debts: "Biriken borçlar", noDebts: "Kimsenin borcu yok.", settle: "Ödendi say",
   noPayMatch: "Ödeme takibi için önce bir etkinlik oluştur.", matchSel: "Etkinlik", payers: "Ödeyen",
