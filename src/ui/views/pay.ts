@@ -98,7 +98,6 @@ function matchPayView(): string {
       right = '<span class="amount">' + esc(money(sh)) + '</span><button type="button" class="paybtn' + (st === "paid" ? " paid" : st === "partial" ? " part" : "") + '" data-a="paid" data-mid="' + esc(mm.id) + '" data-id="' + esc(id) + '" aria-pressed="' + (st === "paid") + '" aria-label="' + esc(p.name + ": " + label) + '">' + esc(label) + "</button>";
     }
     let links = "";
-    if (!free || ex) links += '<button type="button" class="linkbtn" data-a="exempt" data-mid="' + esc(mm.id) + '" data-id="' + esc(id) + '">' + esc(ex ? t("unexempt") : t("makeExempt")) + "</button>";
     if (st === "partial" && c) links += '<span class="small muted">' + esc(t("paidPart", { p: money(c.paid), a: money(c.amount) })) + "</span>";
     const phone = (p as { phone?: string }).phone;
     // Misafirin payı getirene, misafirin adıyla hatırlatılır (Kural 1.8)
@@ -110,6 +109,8 @@ function matchPayView(): string {
       const u = phone ? waPersonal(S, phone, p.name, amt) : waLink(hp!.phone, guestPayText(S, hp!.name, p.name, amt));
       if (u) links += '<a class="linkbtn" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t("remind")) + "</a>";
     }
+    // Muafiyet seyrek verilen bir karar: her satırda bordo altı çizili bağlantı yerine sakin, ince çerçeveli küçük düğme; hatırlatmanın ardında durur
+    if (!free || ex) links += '<button type="button" class="linkbtn quiet" data-a="exempt" data-mid="' + esc(mm.id) + '" data-id="' + esc(id) + '">' + esc(ex ? t("unexempt") : t("makeExempt")) + "</button>";
     h += '<div class="payrow"><div class="pname">' + personBtn(id, p.name) + (isLate ? ' <span class="tag wait">' + esc(t("late")) + "</span>" : "") + '<span class="sublinks">' + links + "</span></div>" + right + "</div>";
   });
   // Kural 1.5: yerine yedekten giren varsa geç iptal eden kendiliğinden muaf olur; hâlâ ödeyen varsa organizatöre hatırlatılır.

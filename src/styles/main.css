@@ -239,6 +239,10 @@ select { padding-right: 30px; }
 .linkbtn { border: none; background: none; padding: 0 2px; min-height: 32px; font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; display: inline-flex; align-items: center; position: relative; }
 /* "Muaf tut", "Hatırlat": satır yüksekliği aynı, dokunma alanı 44 px */
 .linkbtn::after { content: ""; position: absolute; inset: -6px 0; }
+/* sakin ikincil eylem ("Muaf tut"): soluk yazı, ince çerçeve; 26 px + 9 px pay = 44 px dokunma alanı */
+.linkbtn.quiet { color: var(--muted); text-decoration: none; min-height: 26px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 13px; font-size: 12.5px; transition: background-color .15s, color .15s; }
+.linkbtn.quiet::after { inset: -9px 0; }
+.linkbtn.quiet:active { background: var(--surface-2); color: var(--ink); }
 
 /* ---------- çipler / filtreler ---------- */
 .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; margin: 0 -2px 8px; scrollbar-width: none; }
@@ -358,7 +362,7 @@ select { padding-right: 30px; }
 .iban { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border-radius: 12px; padding: 6px 6px 6px 12px; margin-bottom: 10px; font-size: 14px; }
 .iban code { font-family: inherit; font-weight: 600; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .payrow .btn { white-space: nowrap; }
-.sublinks { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.sublinks { display: flex; gap: 15px 12px; flex-wrap: wrap; align-items: center; }
 .debt-meta { display: block; }
 
 /* ---------- alt sekmeler: iki temada da gece siyahı çerçeve, altın gösterge ---------- */

@@ -43,7 +43,7 @@ async function contrast(page: Page, sel: string, pseudo = ""): Promise<number> {
 }
 
 for (const scheme of ["light", "dark"] as const) {
-  test(`okunurluk (${scheme}): mevki etiketi, para renkleri, ipucu yazısı ve sekmeler en az 4,5:1`, async ({ page }) => {
+  test(`okunurluk (${scheme}): mevki etiketi, para renkleri, ipucu yazısı, "Muaf tut" ve sekmeler en az 4,5:1`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await importBackupText(page, V2);
 
@@ -61,8 +61,12 @@ for (const scheme of ["light", "dark"] as const) {
     // Sekme çubuğundaki seçili olmayan sekme adı
     expect(await contrast(page, "#tabs .tab:not([aria-current]) span:last-child")).toBeGreaterThanOrEqual(4.5);
 
-    // Ödemeler › Kişiler: borç kırmızı, toplam alacak yeşil; ikisi de okunur
+    // Ödemeler › Maç: sakin "Muaf tut" düğmesi soluk ama okunur
     await page.goto("/#/pay");
+    await expect(page.locator('#view .linkbtn.quiet[data-a="exempt"]').first()).toBeVisible();
+    expect(await contrast(page, '#view .linkbtn.quiet[data-a="exempt"]')).toBeGreaterThanOrEqual(4.5);
+
+    // Ödemeler › Kişiler: borç kırmızı, toplam alacak yeşil; ikisi de okunur
     await page.locator('[data-a="payTab"][data-v="people"]').click();
     expect(await contrast(page, "#view .money-sum .loss")).toBeGreaterThanOrEqual(4.5);
     expect(await contrast(page, "#view .money-sum .gain")).toBeGreaterThanOrEqual(4.5);
