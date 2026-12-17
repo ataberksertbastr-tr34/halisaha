@@ -35,6 +35,7 @@ import { updateTemplatePreview } from "./ui/views/templates";
 import { onEventField } from "./app/eventHandlers";
 import { elapsed, tickClock } from "./ui/clock";
 import { HAPTIC_ACTIONS, haptic, hideSplash, reducedMotion } from "./ui/motion";
+import { fontsReady } from "./ui/fonts";
 
 /** Arama kutusu: yazarken yeniden çiz, imleci koru (kurallar, disiplin). */
 function liveSearch(id: string, set: (q: string) => void, q: string): void {
@@ -51,6 +52,8 @@ function liveSearch(id: string, set: (q: string) => void, q: string): void {
 import type { FilterKey } from "./app/store";
 
 async function boot(): Promise<void> {
+  // Yazı tipleri veriyle birlikte yüklenir; ilk ekran ikisi de hazır olunca çizilir (yazı atlamasın)
+  const fonts = fontsReady();
   const s = await loadState();
   replaceState(s);
   setLang(store.s.settings.lang);
@@ -88,6 +91,7 @@ async function boot(): Promise<void> {
   addBanner(iosMoveBanner);
   addBanner(syncInviteBanner);
   autoSchedule();
+  await fonts;
   renderApp();
   // Açılış ekranı (yalnızca ana ekrandan açılınca görünür): uygulama çizilince kalkar
   hideSplash();
