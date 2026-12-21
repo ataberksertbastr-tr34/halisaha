@@ -48,7 +48,7 @@ export function viewPlayers(): string {
     }
     h += "</li>";
   });
-  return h + '</ul><p class="none-msg" id="none-roster" hidden>' + esc(t("noResults")) + "</p></section>";
+  return h + '</ul><p class="none-msg" id="none-roster" hidden>' + IC.search + esc(t("noResults")) + "</p></section>";
 }
 
 /** Disiplin durumu etiketi (Bölüm 9). */

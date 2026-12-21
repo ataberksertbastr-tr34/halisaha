@@ -5,7 +5,7 @@ import { esc } from "../../domain/text";
 import { eventTable, seasons, seasonTable, tennisTable, type EventRow, type SeasonRow, type TennisRow } from "../../domain/stats";
 import { KIND_DEFS } from "../../domain/kinds";
 import type { Kind } from "../../domain/types";
-import { subHeader } from "../components";
+import { emptyState, subHeader } from "../components";
 
 const pct = (x: number) => Math.round(x * 100);
 
@@ -32,7 +32,7 @@ export function viewStats(): string {
   const ev = eventTable(S, cur === "all" ? "" : cur);
   const tn = tennisTable(S, cur === "all" ? "" : cur);
   let h = subHeader(t("statsTitle"), "more");
-  if (!rows.length && !ev.length) return h + '<section class="section empty"><p>' + esc(t("noStats")) + "</p></section>";
+  if (!rows.length && !ev.length) return h + emptyState("chart", t("noStats"));
   h += seasonChips(list, cur);
   if (!rows.length) return h + eventsSection(ev) + tennisSection(tn);
   h += '<section class="section" aria-labelledby="h-season"><h2 id="h-season">' + esc(t("seasonTable")) + '</h2><div class="tablewrap"><table class="stable"><thead><tr><th scope="col">#</th><th scope="col" class="tl">' + esc(t("name")) + "</th>" +

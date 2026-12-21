@@ -62,7 +62,7 @@ function defaultPayMatch(list: Match[], acc: ReturnType<typeof accounts>): Match
 function matchPayView(): string {
   const S = store.s;
   const list = S.matches.filter((m) => m.status !== "cancelled").sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
-  if (!list.length) return emptyState(t("noPayMatch"), { a: "newEvent", label: t("createEvent") });
+  if (!list.length) return emptyState("wallet", t("noPayMatch"), { a: "newEvent", label: t("createEvent") });
   const acc = accounts(S, today());
   let m = getMatch(S, ui.payId);
   if (!m || m.status === "cancelled") m = defaultPayMatch(list, acc);
@@ -98,7 +98,6 @@ function matchPayView(): string {
       right = '<span class="amount">' + esc(money(sh)) + '</span><button type="button" class="paybtn' + (st === "paid" ? " paid" : st === "partial" ? " part" : "") + '" data-a="paid" data-mid="' + esc(mm.id) + '" data-id="' + esc(id) + '" aria-pressed="' + (st === "paid") + '" aria-label="' + esc(p.name + ": " + label) + '">' + esc(label) + "</button>";
     }
     let links = "";
-    if (!free || ex) links += '<button type="button" class="linkbtn" data-a="exempt" data-mid="' + esc(mm.id) + '" data-id="' + esc(id) + '">' + esc(ex ? t("unexempt") : t("makeExempt")) + "</button>";
     if (st === "partial" && c) links += '<span class="small muted">' + esc(t("paidPart", { p: money(c.paid), a: money(c.amount) })) + "</span>";
     const phone = (p as { phone?: string }).phone;
     // Misafirin payı getirene, misafirin adıyla hatırlatılır (Kural 1.8)
@@ -110,6 +109,8 @@ function matchPayView(): string {
       const u = phone ? waPersonal(S, phone, p.name, amt) : waLink(hp!.phone, guestPayText(S, hp!.name, p.name, amt));
       if (u) links += '<a class="linkbtn" href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(t("remind")) + "</a>";
     }
+    // Muafiyet seyrek verilen bir karar: her satırda bordo altı çizili bağlantı yerine sakin, ince çerçeveli küçük düğme; hatırlatmanın ardında durur
+    if (!free || ex) links += '<button type="button" class="linkbtn quiet" data-a="exempt" data-mid="' + esc(mm.id) + '" data-id="' + esc(id) + '">' + esc(ex ? t("unexempt") : t("makeExempt")) + "</button>";
     h += '<div class="payrow"><div class="pname">' + personBtn(id, p.name) + (isLate ? ' <span class="tag wait">' + esc(t("late")) + "</span>" : "") + '<span class="sublinks">' + links + "</span></div>" + right + "</div>";
   });
   // Kural 1.5: yerine yedekten giren varsa geç iptal eden kendiliğinden muaf olur; hâlâ ödeyen varsa organizatöre hatırlatılır.
@@ -170,8 +171,8 @@ function debtsSection(): string {
 
 /* ---------- Kişiler ---------- */
 function balanceLabel(a: Account): { text: string; cls: string } {
-  if (a.owed > 0.004) return { text: t("owesAmt", { a: money(a.owed) }), cls: "neg" };
-  if (a.credit > 0.004) return { text: t("creditAmt", { a: money(a.credit) }), cls: "pos" };
+  if (a.owed > 0.004) return { text: t("owesAmt", { a: money(a.owed) }), cls: "loss" };
+  if (a.credit > 0.004) return { text: t("creditAmt", { a: money(a.credit) }), cls: "gain" };
   return { text: t("settledAcc"), cls: "" };
 }
 
@@ -182,7 +183,7 @@ function peopleView(): string {
   const owed = acc.reduce((tot, a) => tot + a.owed, 0);
   const credit = acc.reduce((tot, a) => tot + a.credit, 0);
   acc.sort((a, b) => b.owed - a.owed || b.credit - a.credit || a.name.localeCompare(b.name, "tr"));
-  let h = '<section class="section"><div class="money-sum two"><div class="count"><b class="neg">' + esc(money(owed)) + "</b><span>" + esc(t("totalOwed")) + '</span></div><div class="count"><b class="pos">' + esc(money(credit)) + "</b><span>" + esc(t("creditors")) + "</span></div></div>";
+  let h = '<section class="section"><div class="money-sum two"><div class="count"><b class="loss">' + esc(money(owed)) + "</b><span>" + esc(t("totalOwed")) + '</span></div><div class="count"><b class="gain">' + esc(money(credit)) + "</b><span>" + esc(t("creditors")) + "</span></div></div>";
   h += '<button type="button" class="btn block mb" data-a="bankOpen">' + IC.wallet + esc(t("bankOpen")) + "</button>";
   h += '<div class="search">' + IC.search + '<input type="search" id="q-people" data-q="people" placeholder="' + esc(t("searchPeople")) + '" value="' + esc(ui.f.people.q) + '" autocomplete="off" aria-label="' + esc(t("searchPeople")) + '"><button type="button" class="clr" data-a="clearQ" data-k="people" aria-label="' + esc(t("close")) + '"' + (ui.f.people.q ? "" : " hidden") + ">" + IC.close + "</button></div>";
   h += '<ul class="plist" id="list-people">';
@@ -191,7 +192,7 @@ function peopleView(): string {
     h += '<li class="prow" data-n="' + esc(norm(a.name)) + '" data-p=""><button type="button" class="acctrow" data-a="ledger" data-id="' + esc(a.id) + '"><span class="pname"><strong>' + esc(a.name) + (a.guest ? ' <span class="tag">' + esc(t("guest")) + "</span>" : "") + "</strong>" +
       '<span class="meta">' + esc(t("gamesN", { n: a.charges.length }) + " · " + t("paymentRow") + " " + money(a.paidTotal)) + '</span></span><span class="bal ' + b.cls + '">' + esc(b.text) + "</span>" + IC.chevron + "</button></li>";
   });
-  return h + '</ul><p class="none-msg" id="none-people" hidden>' + esc(t("noResults")) + "</p></section>";
+  return h + '</ul><p class="none-msg" id="none-people" hidden>' + IC.search + esc(t("noResults")) + "</p></section>";
 }
 
 /** Kişinin hesap defteri: bakiye, ödeme alma, hareketler. */
@@ -218,12 +219,12 @@ export function openLedger(id: string): void {
     const cm = c.mid ? getMatch(S, c.mid) : null;
     const d = dayShort(c.date) + " " + ddmm(c.date);
     const title = c.cid ? (c.note || t("extraCharge")) + " · " + d : cm && !isFootball(cm) ? t("eventShareRow", { d, e: eventTitle(cm) }) : t("chargeRow", { d });
-    rows.push({ at: c.date + "1", html: '<li class="lrow"><div class="pname"><strong>' + esc(title) + "</strong>" + st + '</div><span class="amount neg">−' + esc(money(c.amount)) + "</span></li>" });
+    rows.push({ at: c.date + "1", html: '<li class="lrow"><div class="pname"><strong>' + esc(title) + "</strong>" + st + '</div><span class="amount loss">−' + esc(money(c.amount)) + "</span></li>" });
   });
   a?.payments.forEach((p) => {
     const m = p.mid ? getMatch(S, p.mid) : null;
     const sub = [ddmm(p.at), m ? dayShort(m.date) + " " + ddmm(m.date) : "", p.note || ""].filter(Boolean).join(" · ");
-    rows.push({ at: p.at + "2", html: '<li class="lrow"><div class="pname"><strong>' + esc(p.amount < 0 ? t("refundNote") : t("paymentRow")) + '</strong><span class="meta">' + esc(sub) + '</span></div><span class="amount pos">' + (p.amount < 0 ? "−" : "+") + esc(money(Math.abs(p.amount))) + "</span>" +
+    rows.push({ at: p.at + "2", html: '<li class="lrow"><div class="pname"><strong>' + esc(p.amount < 0 ? t("refundNote") : t("paymentRow")) + '</strong><span class="meta">' + esc(sub) + '</span></div><span class="amount gain">' + (p.amount < 0 ? "−" : "+") + esc(money(Math.abs(p.amount))) + "</span>" +
       '<button type="button" class="tx" data-a="delPayment" data-id="' + esc(p.id) + '" data-pid="' + esc(id) + '" aria-label="' + esc(t("del")) + '">' + IC.close + "</button></li>" });
   });
   rows.sort((x, y) => y.at.localeCompare(x.at));
@@ -246,7 +247,7 @@ function cashView(): string {
   const inflow = S.payments.reduce((tot, p) => tot + p.amount, 0);
   const field = S.matches.filter((m) => m.status === "played").reduce((tot, m) => tot + (Number(m.price) || 0), 0);
   const exp = S.expenses.reduce((tot, e) => tot + e.amount, 0);
-  let h = '<section class="section" aria-labelledby="h-cash"><h2 id="h-cash">' + esc(t("cashBox")) + '</h2><div class="cashbig ' + (cash < 0 ? "neg" : "pos") + '">' + esc(money(cash)) + "</div>" +
+  let h = '<section class="section" aria-labelledby="h-cash"><h2 id="h-cash">' + esc(t("cashBox")) + '</h2><div class="cashbig ' + (cash < 0 ? "loss" : "gain") + '">' + esc(money(cash)) + "</div>" +
     '<p class="small muted center">' + esc(cash < 0 ? t("cashNeg", { a: money(-cash) }) : t("cashHint")) + "</p>" +
     '<div class="money-sum"><div class="count"><b>' + esc(money(inflow)) + "</b><span>" + esc(t("mCollected")) + '</span></div><div class="count"><b>' + esc(money(field)) + "</b><span>" + esc(t("mField")) + '</span></div><div class="count"><b>' + esc(money(exp)) + "</b><span>" + esc(t("mExpenses")) + "</span></div></div></section>";
   h += '<section class="section" aria-labelledby="h-month"><h2 id="h-month">' + esc(t("monthly")) + '</h2><label class="fld"><span class="visually-hidden">' + esc(t("monthly")) + '</span><select data-f="month">' +
@@ -254,7 +255,7 @@ function cashView(): string {
     '<dl class="kv">' +
     kv(t("mPlayed"), String(sum.played) + (sum.cancelled ? " (+" + sum.cancelled + " " + t("mCancelled").toLocaleLowerCase(S.settings.lang) + ")" : "")) +
     kv(t("mField"), money(sum.fieldCost)) + kv(t("mBilled"), money(sum.billed)) + (sum.extras ? kv(t("mExtras"), money(sum.extras)) : "") + kv(t("mCollected"), money(sum.collected)) + kv(t("mExpenses"), money(sum.expenses)) +
-    kv(t("mCash"), money(sum.cash), sum.cash < 0 ? "neg" : "pos") + "</dl>" +
+    kv(t("mCash"), money(sum.cash), sum.cash < 0 ? "loss" : "gain") + "</dl>" +
     '<button type="button" class="btn primary block mt-s" data-a="cashShare" data-v="' + esc(mk) + '">' + IC.share + esc(t("cashShare")) + "</button>" +
     '<p class="small muted mt-s m0">' + esc(t("cashShareHint")) + "</p></section>";
   h += '<section class="section" aria-labelledby="h-exp"><h2 id="h-exp">' + esc(t("expenses")) + "</h2>" +
@@ -269,7 +270,7 @@ function cashView(): string {
     h += '<ul class="llist mt">';
     items.forEach((e) => {
       const cat = EXP_CATS.find(([k]) => k === e.cat)?.[1] || "expOther";
-      h += '<li class="lrow"><div class="pname"><strong>' + esc(t(cat)) + '</strong><span class="meta">' + esc([ddmm(e.at) + "." + e.at.slice(0, 4), e.note].filter(Boolean).join(" · ")) + '</span></div><span class="amount neg">−' + esc(money(e.amount)) + "</span>" +
+      h += '<li class="lrow"><div class="pname"><strong>' + esc(t(cat)) + '</strong><span class="meta">' + esc([ddmm(e.at) + "." + e.at.slice(0, 4), e.note].filter(Boolean).join(" · ")) + '</span></div><span class="amount loss">−' + esc(money(e.amount)) + "</span>" +
         '<button type="button" class="tx" data-a="delExpense" data-id="' + esc(e.id) + '" aria-label="' + esc(t("del")) + '">' + IC.close + "</button></li>";
     });
     h += "</ul>";

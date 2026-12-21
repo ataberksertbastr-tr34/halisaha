@@ -562,3 +562,10 @@ hazır olunca çizilir (`src/ui/fonts.ts`, ağ yavaşsa en fazla 0,5 sn beklenir
 yazı yedek fonttan Barlow'a atlamaz. Canlı değişen sayaç ve tutarlar eşit
 genişlikli rakamla yazılır (`tabular-nums`). Yeni bir kalınlık eklenirse
 `fonts.css` ile `src/ui/fonts.ts` birlikte güncellenir (`e2e/fonts.spec.ts`).
+
+**Okunurluk:** yazılar iki temada da en az 4,5:1 kontrastla okunur (WCAG AA).
+`e2e/contrast.spec.ts` mevki etiketlerini, para renklerini (`.gain`/`.loss`;
+mevki etiketinin `.pos` sınıfıyla karışmasın), ipucu yazısını (`--ph`), "Muaf
+tut" düğmesini ve sekme adlarını ölçer. Yeni bir soluk renk eklenirse oraya da
+eklenir. Boş ekranlar `emptyState()` ile kurulur: ikon, kısa açıklama, tek bir
+sonraki adım.

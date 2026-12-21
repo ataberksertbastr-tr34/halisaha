@@ -114,8 +114,9 @@ export function fieldOptions(sel: string): string {
     '<option value="__new">' + esc(t("newFieldOpt")) + "</option>";
 }
 
-export function emptyState(msg: string, btn?: { a: string; label: string; v?: string }, title?: string): string {
-  return '<div class="section empty">' + (title ? "<h2>" + esc(title) + "</h2>" : "") + "<p>" + esc(msg) + "</p>" +
+/** Boş ekran: altın halkalı ikon, (varsa) başlık, açıklama ve (varsa) tek bir sonraki adım düğmesi. */
+export function emptyState(icon: IconKey, msg: string, btn?: { a: string; label: string; v?: string }, title?: string): string {
+  return '<div class="section empty"><span class="empty-ic" aria-hidden="true">' + IC[icon] + "</span>" + (title ? "<h2>" + esc(title) + "</h2>" : "") + "<p>" + esc(msg) + "</p>" +
     (btn ? '<button type="button" class="btn primary" data-a="' + btn.a + '"' + (btn.v ? ' data-v="' + btn.v + '"' : "") + ">" + esc(btn.label) + "</button>" : "") + "</div>";
 }
 

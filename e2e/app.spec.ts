@@ -112,6 +112,28 @@ test("iPhone ana ekran uygulaması: Google düğmesi yerine ne yapılacağı yaz
   await ctx.close();
 });
 
+test("boş ekranlar: ikon, kısa açıklama ve tek bir sonraki adım", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/#/match");
+  const empty = page.locator("#view .empty");
+  await expect(empty.locator("h2")).toHaveText("Önce oyuncularını ekle.");
+  await expect(empty.locator(".empty-ic svg")).toBeVisible();
+  await expect(empty.locator(".empty-ic")).toHaveAttribute("aria-hidden", "true");
+
+  // Takımlar: neden boş olduğu ve ne yapılacağı ("Etkinlik" değil, "Katılımı işaretle")
+  await page.goto("/#/teams");
+  await expect(empty.locator("p")).toContainText("en az 2 kişinin");
+  await expect(empty.locator(".empty-ic svg")).toBeVisible();
+  await empty.getByRole("button", { name: "Katılımı işaretle" }).click();
+  await expect(page).toHaveURL(/#\/match$/);
+
+  await page.goto("/#/stats");
+  await expect(empty.locator(".empty-ic svg")).toBeVisible();
+  await expect(empty.locator("p")).toHaveText("İstatistik için en az bir maçı bitirmen gerekiyor.");
+  await noHorizontalScroll(page);
+  expect(errors).toEqual([]);
+});
+
 test("silinen oyuncu 'Geri al' ile geri gelir", async ({ page }) => {
   await importBackupText(page, V2);
   await page.locator('#tabs [data-v="players"]').click();

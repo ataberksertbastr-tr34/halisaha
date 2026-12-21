@@ -26,7 +26,7 @@ export function openRemindSheet(): void {
     const phone = d.phone || host?.phone || "";
     const meta = [t("unpaidN", { n: d.n }), host ? t("guestOf", { n: host.name }) : "", phone ? "" : t("remindNoPhone")].filter(Boolean).join(" · ");
     h += '<p class="small muted tight" id="rq-step">' + esc(t("remindStep", { i: q.i + 1, n: q.ids.length })) + "</p>" +
-      '<div class="rq-card"><div class="pname"><strong>' + esc(d.name) + '</strong><span class="meta">' + esc(meta) + '</span></div><span class="amount neg">' + esc(money(d.total)) + "</span></div>" +
+      '<div class="rq-card"><div class="pname"><strong>' + esc(d.name) + '</strong><span class="meta">' + esc(meta) + '</span></div><span class="amount loss">' + esc(money(d.total)) + "</span></div>" +
       '<div class="stackf mt"><button type="button" class="btn primary block" data-a="remindSend" data-k="short">' + IC.whatsapp + esc(t("remindShortMsg")) + "</button>" +
       '<button type="button" class="btn block" data-a="remindSend" data-k="statement">' + IC.list + esc(t("statementSend")) + "</button>" +
       '<button type="button" class="btn block ghost" data-a="remindSkip">' + esc(t("remindSkip")) + "</button></div>";
