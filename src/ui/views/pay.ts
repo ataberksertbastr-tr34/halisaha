@@ -80,7 +80,7 @@ function matchPayView(): string {
   h += '<div class="money-sum"><div class="count"><b>' + esc((due || fixedShareOf(S, mm) ? "" : "~") + money(sh)) + "</b><span>" + esc(t("perPerson")) + '</span></div><div class="count"><b>' + esc(money(collected)) + "</b><span>" + esc(t("collected")) + '</span></div><div class="count"><b>' + esc(money(Math.max(0, expected - collected))) + "</b><span>" + esc(t("outstanding")) + "</span></div></div>";
   h += '<p class="small muted tight">' + esc(isFootball(mm) ? t("priceLbl") : t("totalCost")) + ": " + esc(money(Number(mm.price) || 0)) + ". " + esc(t("payers")) + ": " + payers.length + (fixedShareOf(S, mm) ? ". " + esc(t("fixedShareOn")) : "") + (isFootball(mm) ? "" : " " + ruleChip("15.4")) + "</p>";
   if (S.settings.iban) h += '<div class="iban"><code>' + esc(S.settings.iban) + '</code><button type="button" class="btn xs" data-a="copyIban">' + esc(t("copyIban")) + "</button></div>";
-  h += '<div class="row nowrap mb">' + shareButtons("pay", t("payReminder"), mm.id) + '<button type="button" class="btn side" data-a="allPaid" data-id="' + esc(mm.id) + '">' + esc(t("allPaid")) + "</button></div>";
+  h += '<div class="row nowrap mb">' + shareButtons("pay", t("payMsg"), mm.id) + '<button type="button" class="btn side" data-a="allPaid" data-id="' + esc(mm.id) + '">' + esc(t("allPaid")) + "</button></div>";
   const { playing } = lineup(S, mm);
   const late = Object.keys(mm.att).filter((id) => mm.att[id] === "late" && getP(S, mm, id));
   const rows = [...new Set([...playing, ...late, ...payers])];

@@ -13,7 +13,7 @@ export const en: Record<MsgKey, string> = {
   teamA: "Yellows", teamB: "Oranges", reshuffle: "Reshuffle", shareTeams: "Share teams", strengthDiff: "Strength difference",
   tapToMove: "Tap a player to move them to the other team. ✕ takes them off the team.", needPlayers: "At least 2 players need to say \"In\" before you can build teams.", markAtt: "Mark attendance",
   perPerson: "Per person", collected: "Collected", outstanding: "Outstanding", paid: "Paid", unpaid: "Not paid", free: "Free",
-  payReminder: "Payment reminder", allPaid: "Everyone paid", debts: "Outstanding debts", noDebts: "Nobody owes anything.", settle: "Mark paid",
+  payReminder: "Payment reminder", payMsg: "Pay reminder", allPaid: "Everyone paid", debts: "Outstanding debts", noDebts: "Nobody owes anything.", settle: "Mark paid",
   noPayMatch: "Create an event first to track payments.", matchSel: "Event", payers: "Payers",
   addPlayer: "Add player", name: "Name", rating: "Level", rateScale: "1 weak · 5 very strong", bulkAdd: "Bulk add", bulkHint: "One name per line (you can paste from the WhatsApp group). Optionally add position and level after commas: Ali Smith, DM, 4", addAll: "Add all",
   active: "Make active", passive: "Make inactive", passiveTag: "inactive", del: "Delete", sure: "Sure?", roster: "Players",

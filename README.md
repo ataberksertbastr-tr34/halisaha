@@ -568,4 +568,7 @@ genişlikli rakamla yazılır (`tabular-nums`). Yeni bir kalınlık eklenirse
 mevki etiketinin `.pos` sınıfıyla karışmasın), ipucu yazısını (`--ph`), "Muaf
 tut" düğmesini ve sekme adlarını ölçer. Yeni bir soluk renk eklenirse oraya da
 eklenir. Boş ekranlar `emptyState()` ile kurulur: ikon, kısa açıklama, tek bir
-sonraki adım.
+sonraki adım. 360 px'te iki temada hiçbir sayfada yazı "…" ile kesilmez
+(`e2e/fit.spec.ts`); oyuncu satırındaki "borçlu" gibi etiketler sığmazsa alt
+satıra iner. Yeni bir düğme ya da etiket eklenince bu test kısaltma gerekip
+gerekmediğini söyler.

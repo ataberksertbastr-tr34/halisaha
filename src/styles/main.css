@@ -152,7 +152,10 @@ main:focus { outline: none; }
 #hero .sync.local { display: none; }
 #hero.compact .brand-name small { display: none; }
 #hero.compact .brand-name { flex: 0 0 auto; overflow: visible; letter-spacing: .34em; }
-@media (max-width: 374px) { #hero.compact .brand-name { letter-spacing: .2em; font-size: 13px; } }
+@media (max-width: 374px) {
+  #hero.compact .brand-name { letter-spacing: .16em; font-size: 13px; gap: 7px; }
+  #hero.compact .hero-next { gap: 5px; padding: 0 10px 0 8px; }
+}
 .hero-next { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; min-width: 0; flex: 0 1 auto; padding: 0 11px 0 9px; border-radius: 18px; border: 1px solid rgba(201, 160, 75, .5); background: rgba(12, 14, 18, .6); color: var(--cream); font-size: 13px; font-weight: 700; margin-left: auto; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); position: relative; }
 /* Rozet 36 px, dokunma alanı 44 px */
 .hero-next::after { content: ""; position: absolute; inset: -4px 0; }
@@ -292,12 +295,15 @@ select { padding-right: 30px; }
 .pname { flex: 1 1 auto; min-width: 0; }
 .pname strong { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pname .meta { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* oyuncu satırlarında "borçlu", "uyarı" gibi etiketler "…" arkasında kaybolmasın; sığmazsa alt satıra geçer.
+   Saha/şablon adları ve Daha sayfasındaki açıklamalar da kesilmeden iki satıra iner. */
+.prow .pname .meta, .navrow .pname .meta, .flist .frow .pname strong, .flist .frow .pname .meta { white-space: normal; overflow-wrap: anywhere; }
 /* Kişi adı: taşan ad "…" ile kesildiği için uzantı yerine iç boşluk + eksi kenar boşluğu (yerleşim 24 px, dokunma alanı 44 px) */
 .pname button.plink { border: none; background: none; padding: 10px 0; margin: -10px 0; text-align: left; font-weight: 600; max-width: 100%; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 44px; }
 .prow.passive strong, .prow.passive .plink { color: var(--muted); }
 .num { font-family: var(--display); font-weight: 700; color: var(--muted); width: 18px; text-align: right; flex: 0 0 auto; font-variant-numeric: tabular-nums; }
 .pips { letter-spacing: 1px; font-size: 10px; color: var(--gold-ink); }
-.tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line-2); margin-left: 4px; vertical-align: 1px; color: var(--ink); }
+.tag { display: inline-block; white-space: nowrap; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line-2); margin-left: 4px; vertical-align: 1px; color: var(--ink); }
 .tag.wait { color: var(--warn); border-color: currentColor; background: transparent; }
 .tag.debt { color: var(--bad); border-color: currentColor; background: transparent; }
 .tag.ok { color: var(--ok); border-color: currentColor; background: transparent; }
@@ -360,6 +366,7 @@ select { padding-right: 30px; }
 .amount { font-family: var(--display); font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums; flex: 0 0 auto; }
 .money-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 12px 0; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .money-sum .count b { font-size: 21px; }
+.money-sum .count span { white-space: normal; line-height: 1.2; }
 .iban { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border-radius: 12px; padding: 6px 6px 6px 12px; margin-bottom: 10px; font-size: 14px; }
 .iban code { font-family: inherit; font-weight: 600; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .payrow .btn { white-space: nowrap; }
@@ -861,7 +868,8 @@ section[id^="rule-s"], section[id^="rule-p"] { scroll-margin-top: 12px; }
 
 /* disiplin */
 .dsum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin-bottom: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-.dsum .count span { white-space: normal; line-height: 1.2; overflow: visible; }
+.dsum .count { padding-left: 2px; padding-right: 2px; }
+.dsum .count span { white-space: normal; line-height: 1.2; overflow: visible; font-size: 11.5px; }
 .dsum .count:nth-child(n+3) b { color: var(--bad); }
 .drow { align-items: flex-start; }
 .dic { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); flex: 0 0 auto; margin-top: 4px; }
