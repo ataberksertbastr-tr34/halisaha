@@ -29,6 +29,6 @@
     "node": ">=20.19"
   },
   "dependencies": {
-    "firebase": "12.19.0"
+    "firebase": "13.5.1"
   }
 }
