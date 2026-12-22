@@ -9,7 +9,7 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { transformWithEsbuild, type Plugin } from "vite";
+import { minify, transformWithOxc, type Plugin } from "vite";
 
 function walk(dir: string): string[] {
   const out: string[] = [];
@@ -59,7 +59,10 @@ export function swPlugin(): Plugin {
       files.add("index.html");
       const version = hash.digest("hex").slice(0, 12);
       const src = readFileSync(new URL("../src/sw.ts", import.meta.url), "utf8");
-      const out = await transformWithEsbuild(src, "sw.ts", { loader: "ts", minify: true, target: "es2020", format: "iife" });
+      const js = await transformWithOxc(src, "sw.ts", { target: "es2020" });
+      // Klasik betik olarak çalışır; işlev içine almak küçültücünün üst düzey adları da kısaltmasını sağlar.
+      const out = await minify("sw.js", `(()=>{${js.code}})();`);
+      if (out.errors.length) throw new Error("sw.ts küçültülemedi: " + out.errors[0].message);
       const code = out.code
         .replace(/__PRECACHE__/g, JSON.stringify([...files].sort()))
         .replace(/__VERSION__/g, JSON.stringify(version));
