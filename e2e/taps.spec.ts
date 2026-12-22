@@ -45,8 +45,8 @@ function counter() {
   };
 }
 
-function stubShare(page: Page): Promise<void> {
-  return page.addInitScript(() => {
+async function stubShare(page: Page): Promise<void> {
+  await page.addInitScript(() => {
     navigator.share = async () => undefined;
     window.open = () => null;
   });

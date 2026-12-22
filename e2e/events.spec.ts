@@ -28,8 +28,8 @@ async function signUp(page: Page, names: string[]): Promise<void> {
   }
 }
 
-function stubShare(page: Page): Promise<void> {
-  return page.addInitScript(() => {
+async function stubShare(page: Page): Promise<void> {
+  await page.addInitScript(() => {
     (window as unknown as { __shared: unknown[] }).__shared = [];
     navigator.share = async (d?: ShareData) => {
       (window as unknown as { __shared: unknown[] }).__shared.push(d);

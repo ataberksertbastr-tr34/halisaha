@@ -40,6 +40,8 @@ test("service worker sonrası internetsiz açılır, yüklenebilir", async ({ pa
   expect(installabilityErrors).toEqual([]);
   const manifest = await cdp.send("Page.getAppManifest");
   expect(manifest.errors).toEqual([]);
+  // Açık kalan ikinci CDP oturumu, sayfa yenilenince setOffline'ın "internet yok" bilgisini (navigator.onLine) sıfırlıyor.
+  await cdp.detach();
 
   await page.locator('#tabs [data-v="players"]').click();
   await page.locator("#newName").fill("Çevrimdışı Çetin");
