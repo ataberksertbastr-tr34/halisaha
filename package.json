@@ -22,13 +22,13 @@
     "@types/node": "22.19.1",
     "fake-indexeddb": "6.2.5",
     "typescript": "5.9.3",
-    "vite": "7.3.6",
-    "vitest": "4.1.11"
+    "vite": "7.3.8",
+    "vitest": "4.1.12"
   },
   "engines": {
     "node": ">=20.19"
   },
   "dependencies": {
-    "firebase": "12.19.0"
+    "firebase": "13.5.1"
   }
 }

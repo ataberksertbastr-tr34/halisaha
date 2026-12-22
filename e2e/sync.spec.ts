@@ -2,7 +2,7 @@
  * Cihazlar arası eşitleme, gerçek Firebase emülatörlerine karşı iki ayrı
  * tarayıcıyla (telefon ve bilgisayar). Uydurma isimler ve e-postalar.
  */
-import { expect, test, type Browser, type BrowserContext, type Page, type Request } from "@playwright/test";
+import { devices, expect, test, type Browser, type BrowserContext, type Page, type Request } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { importBackupText, noHorizontalScroll, openSection, stubGoogle, watchErrors } from "./helpers";
@@ -205,6 +205,35 @@ test("yazı yazılırken gelen değişiklik yazılanı silmez; yazı bitince uyg
   expect(pc.errors).toEqual([]);
   await phone.ctx.close();
   await pc.ctx.close();
+});
+
+/**
+ * Firebase telefonda Google penceresinin altyapısını açılışta kurar ve oturumu geri yüklemeyi buna bağlar;
+ * uygulama bunu Firebase'in iç alanıyla kapatır (auth.ts, onDemandResolver). Firebase güncellemesi o alanı
+ * değiştirirse uygulama çalışmaya devam eder ama her açılışta Google betiği yüklenir: burada yakalanır.
+ */
+test("oturumu açık telefon açılışta Google betiğini yüklemez; oturum açık kalır", async ({ browser }) => {
+  // Firebase telefonu tarayıcı kimliğinden tanır
+  const ctx = await browser.newContext({
+    ...devices["Pixel 7"],
+    viewport: { width: 360, height: 760 },
+    reducedMotion: "reduce",
+  });
+  if (process.env.NO_GOOGLE_APIS) await stubGoogle(ctx);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  const email = uniq();
+  await importBackupText(page, V2);
+  await emailAuth(page, email, "up");
+
+  const google: string[] = [];
+  page.on("request", (r) => r.url().includes("apis.google.com") && google.push(r.url()));
+  await page.reload();
+  await expect(page.locator("#sync-sec")).toContainText(email, { timeout: 20_000 });
+  await synced(page);
+  expect(google).toEqual([]);
+  expect(errors).toEqual([]);
+  await ctx.close();
 });
 
 test("başka hesap bu verileri görmez; çıkış yapınca veriler cihazda kalır", async ({ browser }) => {
