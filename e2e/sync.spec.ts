@@ -47,6 +47,11 @@ async function synced(page: Page): Promise<void> {
   await expect(page.locator("#hero #sync")).toContainText("Eşitlendi");
 }
 
+/**
+ * "Şimdi eşitle"ye basar. Cihazda bekleyen değişiklik varsa gönderilene kadar bekler. Yoksa rozet tur
+ * boyunca "Eşitlendi"de kalır (engine.ts, once) ve turun bittiği anlaşılmaz: buluttan gelecek veri
+ * rosterHas ya da kendiliğinden yeniden deneyen bir beklentiyle beklenmeli.
+ */
 async function syncNow(page: Page): Promise<void> {
   if (!(await page.locator("#sync-sec").count())) await page.goto("/#/settings");
   await page.locator('#sync-sec [data-a="syncNow"]').click();
@@ -57,6 +62,11 @@ async function rosterNames(page: Page): Promise<string[]> {
   await page.goto("/#/players");
   await expect(page.locator("#list-roster")).toBeVisible();
   return (await page.locator("#list-roster li .plink").allTextContents()).map((s) => s.trim()).filter(Boolean);
+}
+
+/** Oyuncular buluttan gelip kadroda görünene kadar bekler. */
+async function rosterHas(page: Page, ...names: string[]): Promise<void> {
+  await expect.poll(() => rosterNames(page), { timeout: 20_000 }).toEqual(expect.arrayContaining(names));
 }
 
 test("telefondaki veriler bilgisayara gelir, değişiklikler iki yönde eşitlenir", async ({ browser }) => {
@@ -95,7 +105,7 @@ test("telefondaki veriler bilgisayara gelir, değişiklikler iki yönde eşitlen
   await syncNow(pc.page);
   // Bildirim önceki bir eşitlemeden kalmış olabilir: yeni oyuncu gelene kadar beklenir
   await expect(pc.page.locator("#toast")).toContainText("Diğer cihazdaki değişiklikler alındı");
-  await expect.poll(() => rosterNames(pc.page), { timeout: 20_000 }).toContain("Senkron Deneme");
+  await rosterHas(pc.page, "Senkron Deneme");
 
   // Bilgisayarda değişiklik → telefonda görünür.
   await pc.page.goto("/#/settings");
@@ -155,7 +165,7 @@ test("iki cihazda internetsizken yapılan farklı değişiklikler kaybolmadan bi
   await syncNow(phone.page);
 
   await expect(pc.page.locator('[data-f="s.price"]')).toHaveValue("4321");
-  expect(await rosterNames(phone.page)).toContain("Çevrimdışı Eklenen");
+  await rosterHas(phone.page, "Çevrimdışı Eklenen");
   expect(await rosterNames(pc.page)).toContain("Çevrimdışı Eklenen");
   expect(phone.errors).toEqual([]);
   expect(pc.errors).toEqual([]);
@@ -190,7 +200,7 @@ test("yazı yazılırken gelen değişiklik yazılanı silmez; yazı bitince uyg
   await pc.page.goto("/#/settings");
   await synced(pc.page);
   await syncNow(phone.page);
-  await expect.poll(() => rosterNames(phone.page), { timeout: 20_000 }).toEqual(expect.arrayContaining(["Yarım Kalan", "Telefondan Gelen"]));
+  await rosterHas(phone.page, "Yarım Kalan", "Telefondan Gelen");
   expect(phone.errors).toEqual([]);
   expect(pc.errors).toEqual([]);
   await phone.ctx.close();
