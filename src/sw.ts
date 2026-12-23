@@ -17,6 +17,12 @@ const SCOPE = new URL("./", sw.location.href).href;
 const INDEX = new URL("./index.html", SCOPE).href;
 /** Oyuncu durum sayfası: uygulama kabuğu yerine kendisi açılır. */
 const PUB = new URL("./durum.html", SCOPE).href;
+/**
+ * Önbellekte arama: yalnızca adrese bakılır. Sunucu "Vary: Origin" gönderirse yeni Chrome, crossorigin ile
+ * istenen betik ve yazı tiplerini önbellekte bulamıyor, uygulama internetsiz boş açılıyordu. Dosya adları
+ * içerik özetli ve önbellek sürüme özel olduğu için başlık karşılaştırmasına gerek yok.
+ */
+const MATCH = { cacheName: CACHE, ignoreVary: true };
 
 sw.addEventListener("install", (event) => {
   event.waitUntil(
@@ -51,12 +57,12 @@ sw.addEventListener("fetch", (event) => {
     const page = url.href.split("#")[0].split("?")[0] === PUB ? PUB : INDEX;
     event.respondWith(
       (async () => {
-        const cached = await caches.match(page, { cacheName: CACHE });
+        const cached = await caches.match(page, MATCH);
         if (cached) return cached;
         try {
           return await fetch(req);
         } catch {
-          return (await caches.match(page)) || Response.error();
+          return (await caches.match(page, { ignoreVary: true })) || Response.error();
         }
       })(),
     );
@@ -66,7 +72,7 @@ sw.addEventListener("fetch", (event) => {
   // Diğer dosyalar: önce önbellek, yoksa ağ (dosya adları içerik özetli olduğu için güvenli).
   event.respondWith(
     (async () => {
-      const cached = await caches.match(req, { cacheName: CACHE, ignoreSearch: true });
+      const cached = await caches.match(req, { ...MATCH, ignoreSearch: true });
       if (cached) return cached;
       const res = await fetch(req);
       if (res.ok && url.href.startsWith(SCOPE)) {

@@ -81,10 +81,11 @@ main:focus { outline: none; }
    çeyreğini, altın ince çizgi armanın çerçevesini yansıtır. */
 #hero {
   background: linear-gradient(180deg, #171A21 0%, #0C0E12 100%);
-  color: var(--cream); position: relative; overflow: hidden; overflow: clip; padding-top: env(safe-area-inset-top, 0px);
+  color: var(--cream); position: relative; overflow: hidden; padding-top: env(safe-area-inset-top, 0px);
   border-bottom: 1px solid rgba(201, 160, 75, .5);
   isolation: isolate;
 }
+@supports (overflow: clip) { #hero { overflow: clip; } }
 #hero::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background:
     radial-gradient(90% 70% at 85% 30%, rgba(201, 160, 75, .16) 0%, transparent 60%),

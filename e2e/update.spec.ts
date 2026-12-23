@@ -17,7 +17,7 @@ const TYPES: Record<string, string> = {
   ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".json": "application/json",
 };
 const SW = readFileSync(join(DIST, "sw.js"), "utf8");
-const VERSION = /"halisaha-"\+"([^"]+)"/.exec(SW)![1];
+const VERSION = (JSON.parse(readFileSync(join(DIST, "version.json"), "utf8")) as { version: string }).version;
 let sw = SW;
 let server: Server;
 

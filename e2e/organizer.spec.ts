@@ -11,8 +11,8 @@ import { deadZones, importBackupText, noHorizontalScroll, openResults, openSecti
 
 const V2 = readFileSync(resolve("tests/fixtures/backup-v2-legacy.json"), "utf8");
 
-function stubShare(page: Page): Promise<void> {
-  return page.addInitScript(() => {
+async function stubShare(page: Page): Promise<void> {
+  await page.addInitScript(() => {
     (window as unknown as { __shared: unknown[] }).__shared = [];
     navigator.share = async (d?: ShareData) => {
       (window as unknown as { __shared: unknown[] }).__shared.push(d);
@@ -25,8 +25,8 @@ const lastShared = (page: Page) => page.evaluate(() => {
 });
 
 /** window.open ile açılan adresleri toplar (WhatsApp bağlantıları yeni sekme açmasın). */
-function stubOpen(page: Page): Promise<void> {
-  return page.addInitScript(() => {
+async function stubOpen(page: Page): Promise<void> {
+  await page.addInitScript(() => {
     (window as unknown as { __opened: string[] }).__opened = [];
     window.open = (u?: string | URL) => {
       (window as unknown as { __opened: string[] }).__opened.push(String(u));
